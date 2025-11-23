@@ -1,0 +1,29 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ---- Virtual env ----
+.venv/
+env/
+venv/
+.python-version
+
+# ---- VSCode ----
+.vscode/
+
+# ---- Pytest ----
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---- Chroma ----
+.chroma/
+
+# ---- Project build ----
+dist/
+build/
+*.egg-info/
+
+# ---- Logs ----
+*.log

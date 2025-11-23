@@ -1,0 +1,81 @@
+import click
+import uvicorn
+
+from rf_rag.config.settings import settings
+
+
+BANNER = r"""
+=============================
+   RF-RAG — v0.1 (MVP)
+=============================
+"""
+
+
+@click.group(help="RF-RAG command-line interface")
+def cli():
+    """Main CLI entrypoint."""
+    click.echo(BANNER)
+
+
+# -----------------------------------------
+# serve
+# -----------------------------------------
+@cli.command("serve", help="Start the RF-RAG API server")
+@click.option("--host", default=None, help="Override host")
+@click.option("--port", type=int, default=None, help="Override port")
+@click.option("--reload/--no-reload", default=True, help="Auto-reload")
+def serve_cmd(host, port, reload):
+    uvicorn.run(
+        "rf_rag.api.server:app",
+        host=host or settings.api_host,
+        port=port or settings.api_port,
+        reload=reload,
+    )
+
+
+# -----------------------------------------
+# menu (mini prompt loop)
+# -----------------------------------------
+@cli.command("menu", help="Interactive RF-RAG menu (minimal v0.1)")
+def menu_cmd():
+    click.echo("Entering RF-RAG interactive menu (v0.1)...")
+    click.echo("Type 'help' for commands.")
+
+    while True:
+        cmd = input("rf-rag> ").strip().lower()
+
+        if cmd in ["exit", "quit"]:
+            click.echo("Exiting RF-RAG menu.")
+            break
+
+        elif cmd == "help":
+            click.echo("""
+Available commands (v0.1):
+  help        Show this help
+  exit        Quit menu
+  quit        Quit menu
+  ping        Show configured API URL
+""")
+
+        elif cmd == "ping":
+            url = f"http://{settings.api_host}:{settings.api_port}/ping"
+            click.echo(f"Configured ping URL: {url}")
+
+        elif cmd == "":
+            continue
+
+        else:
+            click.echo(f"Unknown command: {cmd}")
+
+
+# -----------------------------------------
+# ping (CLI version)
+# -----------------------------------------
+@cli.command("ping", help="Show the configured ping URL")
+def ping_cmd():
+    url = f"http://{settings.api_host}:{settings.api_port}/ping"
+    click.echo(f"Configured ping URL: {url}")
+
+
+if __name__ == "__main__":
+    cli()
