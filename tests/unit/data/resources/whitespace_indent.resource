@@ -1,0 +1,3 @@
+*** Keywords ***
+    IndentedKW
+        Log    X
