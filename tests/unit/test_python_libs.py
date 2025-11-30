@@ -25,7 +25,7 @@ class MyLib:
 
     result = discover_python_libraries([file])
     assert len(result) == 1
-    assert result[0]["class_name"] == "MyLib"
+    assert result[0].class_name == "MyLib"
 
 
 def test_no_library_if_no_decorator(tmp_path):
@@ -76,7 +76,7 @@ class B:
 
     result = discover_python_libraries([file])
     assert len(result) == 1
-    assert result[0]["class_name"] == "A"
+    assert result[0].class_name == "A"
 
 
 def test_large_file_is_ignored(tmp_path):
