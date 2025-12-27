@@ -1,0 +1,14 @@
+[
+  {
+    "name": "KW1",
+    "kind": "resource",
+    "parent": "Res",
+    "documentation": "Doc KW1"
+  },
+  {
+    "name": "KW2",
+    "kind": "robot",
+    "parent": "suite",
+    "documentation": "Doc KW2"
+  }
+]

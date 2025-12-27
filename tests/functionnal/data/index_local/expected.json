@@ -1,0 +1,10 @@
+{
+  "keywords": [
+    { "name": "KW1" },
+    { "name": "KW2" },
+    { "name": "first_keyword" }
+  ],
+  "testcases": [
+    { "name": "My Test Case" }
+  ]
+}

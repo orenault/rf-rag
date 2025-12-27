@@ -7,4 +7,4 @@ def test_app_title():
 
 def test_app_version():
     assert app.version == settings.version
-    assert app.version == "0.1.0"
+    assert app.version == "0.2.0"

@@ -1,0 +1,16 @@
+[
+  {
+    "name": "First Test",
+    "suite": "example_tests",
+    "path": "DYNAMIC",
+    "lineno": 2,
+    "documentation": "This is the first test"
+  },
+  {
+    "name": "Second Test",
+    "suite": "example_tests",
+    "path": "DYNAMIC",
+    "lineno": 6,
+    "documentation": null
+  }
+]

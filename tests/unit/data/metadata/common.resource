@@ -1,0 +1,3 @@
+*** Keywords ***
+ResKW
+    Log    Z

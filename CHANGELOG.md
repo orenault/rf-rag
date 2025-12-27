@@ -31,3 +31,30 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 ### Notes
 - This version is the foundation for future work.
 - No indexing, no embeddings, no context endpoints yet.
+
+## [0.2.0] – 2025-XX-XX
+
+### Added
+- Full workspace metadata model (keywords, tests, resources, libraries)
+- Indexing pipeline for keywords and test cases
+- `/keywords` API endpoint
+- `/libraries` API endpoint
+- `/tests` API endpoint
+- `/index/local` API endpoint for local workspace indexing
+- CLI command `rf-rag serve` to start the API server
+- Interactive RF-RAG CLI menu
+
+### Improved
+- Python library discovery (keywords detected even without `@library` decorator)
+- Robot Framework keyword documentation extraction (multi-line, strict rules)
+- Consistent metadata propagation across API, indexing and RAG pipeline
+
+### Tests
+- Unit tests for metadata builder
+- Unit tests for indexing pipeline
+- Unit tests for all API endpoints
+- Functional tests using real workspaces
+
+### Notes
+- v0.2.0 marks the first complete and test-covered indexing + API layer
+- This version is suitable as a stable base for RAG embedding and vector storage

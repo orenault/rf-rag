@@ -1,0 +1,22 @@
+[
+  {
+    "name": "KW1",
+    "source": "resource",
+    "suite": null,
+    "resource": "Res",
+    "library": null,
+    "path": "DYNAMIC",
+    "lineno": 3,
+    "documentation": "Doc KW1"
+  },
+  {
+    "name": "KW2",
+    "source": "robot",
+    "suite": "Suite",
+    "resource": null,
+    "library": null,
+    "path": "DYNAMIC",
+    "lineno": 3,
+    "documentation": "Doc KW2"
+  }
+]

@@ -6,9 +6,9 @@ from typing import List, Dict, Optional
 import re
 
 
-# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------  
 # Data models
-# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------  
 
 @dataclass
 class ResourceKeyword:
@@ -27,9 +27,9 @@ class ResourceFile:
     libraries: List[str] = field(default_factory=list)
 
 
-# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------  
 # Regex helpers
-# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------  
 
 SECTION_RE = re.compile(r"^\*{3}\s*(.+?)\s*\*{3}$")
 ROW_SPLIT_RE = re.compile(r"\s{2,}|\t+")
@@ -65,9 +65,21 @@ def _split_row(line: str) -> List[str]:
     return [c for c in ROW_SPLIT_RE.split(line) if c]
 
 
-# -----------------------------------------------------------------------------
+def _leading_spaces(line: str) -> int:
+    """Return number of leading spaces (tabs comptés comme 4 espaces)."""
+    expanded = line.replace("\t", "    ")
+    count = 0
+    for ch in expanded:
+        if ch == " ":
+            count += 1
+        else:
+            break
+    return count
+
+
+# -----------------------------------------------------------------------------  
 # Parser
-# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------  
 
 def parse_resource_file(path: Path) -> ResourceFile:
     """Parse a .resource file (limited v0.2 MVP)."""
@@ -81,6 +93,8 @@ def parse_resource_file(path: Path) -> ResourceFile:
     rf = ResourceFile(path=path, name=path.stem)
 
     current_section: Optional[str] = None
+    keyword_indent: Optional[int] = None
+    current_keyword: Optional[ResourceKeyword] = None
 
     for idx, raw_line in enumerate(lines, start=1):
 
@@ -88,6 +102,8 @@ def parse_resource_file(path: Path) -> ResourceFile:
         maybe = _detect_section(raw_line)
         if maybe is not None:
             current_section = maybe
+            keyword_indent = None
+            current_keyword = None
             continue
 
         # ignore empty & comments
@@ -101,6 +117,7 @@ def parse_resource_file(path: Path) -> ResourceFile:
             continue
 
         first = cells[0]
+        indent = _leading_spaces(raw_line)
 
         # -------------------------------------------------------------------------
         # SETTINGS
@@ -130,16 +147,28 @@ def parse_resource_file(path: Path) -> ResourceFile:
         # KEYWORDS
         # -------------------------------------------------------------------------
         if current_section == "keywords":
-            # Only top-level declarations: pas d'indentation
-            if raw_line[0] in (" ", "\t"):
-                # indented → keyword body, ignore
+            # Premier keyword : on fixe l'indent de référence
+            if keyword_indent is None:
+                keyword_indent = indent
+
+            # Nouvelle définition de keyword (ligne alignée sur le header)
+            if indent == keyword_indent and not first.startswith("#"):
+                current_keyword = ResourceKeyword(name=first, lineno=idx)
+                rf.keywords.append(current_keyword)
                 continue
 
-            # a top-level keyword must be a word (not built-in first-level Log)
-            if first and not first.startswith("#"):
-                rf.keywords.append(
-                    ResourceKeyword(name=first, lineno=idx)
-                )
+            # Corps du keyword : lignes plus indentées
+            if indent > keyword_indent and current_keyword is not None:
+                # Doc = [Documentation] + éventuelles lignes "..."
+                if first == "[Documentation]":
+                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    if current_keyword.documentation:
+                        current_keyword.documentation += "\n" + doc_text
+                    else:
+                        current_keyword.documentation = doc_text
+                elif first == "..." and current_keyword.documentation:
+                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    current_keyword.documentation += "\n" + cont
 
             continue
 

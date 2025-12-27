@@ -120,12 +120,18 @@ def parse_robot_file(path: Path) -> RobotSuite:
     testcase_indent: Optional[int] = None
     keyword_indent: Optional[int] = None
 
+    current_testcase: Optional[RobotTestCase] = None
+    current_keyword: Optional[RobotKeyword] = None
+
     for idx, raw_line in enumerate(lines, start=1):
         # Changement de section éventuel
         maybe_section = _detect_section(raw_line)
         if maybe_section is not None:
             current_section = maybe_section
             section_indent = _leading_spaces(raw_line)
+            # On reset le contexte de test/keyword courant
+            current_testcase = None
+            current_keyword = None
             if current_section == "testcases":
                 testcase_indent = None
             elif current_section == "keywords":
@@ -145,6 +151,9 @@ def parse_robot_file(path: Path) -> RobotSuite:
         first = cells[0]
         indent = _leading_spaces(raw_line)
 
+        # ---------------------------------------------------------------------
+        # SETTINGS
+        # ---------------------------------------------------------------------
         if current_section == "settings":
             key = first
             value = " ".join(cells[1:]) if len(cells) > 1 else ""
@@ -154,25 +163,55 @@ def parse_robot_file(path: Path) -> RobotSuite:
                 # On garde la valeur brute, la résolution sera faite plus tard
                 suite.resources.append(value)
 
+        # ---------------------------------------------------------------------
+        # TEST CASES / TASKS
+        # ---------------------------------------------------------------------
         elif current_section == "testcases":
-            # Première ligne non vide/non comentée après le header → définit l'indent des noms de tests
+            # Premier test : on fixe l'indent de référence
             if testcase_indent is None:
                 testcase_indent = indent
-                suite.test_cases.append(RobotTestCase(name=first, lineno=idx))
-            else:
-                # Nouveau test si la ligne est alignée sur le premier nom de test
-                if indent == testcase_indent:
-                    suite.test_cases.append(RobotTestCase(name=first, lineno=idx))
-                # Sinon, on considère que c'est le body du test → ignoré ici
 
+            if indent == testcase_indent:
+                # Nouveau test-case
+                current_testcase = RobotTestCase(name=first, lineno=idx)
+                suite.test_cases.append(current_testcase)
+            elif indent > testcase_indent and current_testcase is not None:
+                # Corps du test → on ne prend en doc que [Documentation] + "..."
+                if first == "[Documentation]":
+                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    if current_testcase.documentation:
+                        current_testcase.documentation += "\n" + doc_text
+                    else:
+                        current_testcase.documentation = doc_text
+                elif first == "..." and current_testcase.documentation:
+                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    current_testcase.documentation += "\n" + cont
+                # Autres lignes (Log, etc.) → ignorées pour la doc
+
+        # ---------------------------------------------------------------------
+        # KEYWORDS
+        # ---------------------------------------------------------------------
         elif current_section == "keywords":
+            # Premier keyword : on fixe l'indent de référence
             if keyword_indent is None:
                 keyword_indent = indent
-                suite.keywords.append(RobotKeyword(name=first, lineno=idx))
-            else:
-                if indent == keyword_indent:
-                    suite.keywords.append(RobotKeyword(name=first, lineno=idx))
-                # Lignes plus indentées → body du keyword, ignoré ici
+
+            if indent == keyword_indent:
+                # Nouvelle définition de keyword
+                current_keyword = RobotKeyword(name=first, lineno=idx)
+                suite.keywords.append(current_keyword)
+            elif indent > keyword_indent and current_keyword is not None:
+                # Corps du keyword → doc uniquement sur [Documentation] + "..."
+                if first == "[Documentation]":
+                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    if current_keyword.documentation:
+                        current_keyword.documentation += "\n" + doc_text
+                    else:
+                        current_keyword.documentation = doc_text
+                elif first == "..." and current_keyword.documentation:
+                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
+                    current_keyword.documentation += "\n" + cont
+                # Autres lignes (Log, etc.) → ignorées pour la doc
 
         else:
             # Section inconnue ou non gérée

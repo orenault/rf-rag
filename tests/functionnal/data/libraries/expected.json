@@ -1,0 +1,18 @@
+[
+  {
+    "library": "ExampleLibrary",
+    "path": "DYNAMIC",
+    "keywords": [
+      {
+        "name": "first_keyword",
+        "lineno": 9,
+        "documentation": "Documentation for first keyword."
+      },
+      {
+        "name": "second_keyword",
+        "lineno": 14,
+        "documentation": "Documentation for second keyword."
+      }
+    ]
+  }
+]

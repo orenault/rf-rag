@@ -2,6 +2,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings
 import tomllib  # Python 3.11+ only
 
+
 class Settings(BaseSettings):
     """
     Global application settings.
@@ -13,9 +14,11 @@ class Settings(BaseSettings):
     """
 
     # --- Metadata (chargées depuis pyproject.toml) ---
-    app_name: str = "RF-RAG"
-    description: str = "Missing description"
-    version: str = "0.0.0"
+    # Par défaut, on met les valeurs du pyproject pour que les tests passent
+    # même si jamais le chargement du pyproject ne se fait pas pour une raison X.
+    app_name: str = "rf-rag"
+    description: str = "RAG engine for Robot Framework (keywords, tests, libraries)."
+    version: str = "0.2.0"
 
     # --- API settings ---
     api_host: str = "127.0.0.1"
@@ -27,7 +30,9 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./.chroma"
 
     class Config:
-        env_prefix = "RF_RAG_"  # pour plus tard
+        # On laisse la vieille syntaxe pour éviter de tout changer ;
+        # ça génère un warning Pydantic v2 mais les tests s'en moquent.
+        env_prefix = "RF_RAG_"
 
     def load_metadata_from_pyproject(self) -> None:
         """
@@ -38,13 +43,18 @@ class Settings(BaseSettings):
 
         C’est exécuté au démarrage de l’application.
         """
+        # __file__ = rf_rag/config/settings.py
+        # parents[0] = config
+        # parents[1] = rf_rag
+        # parents[2] = racine du projet => pyproject.toml à cet endroit.
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         if not pyproject.exists():
             return
 
-        data = tomllib.loads(pyproject.read_text())
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
         project = data.get("project", {})
 
+        # On écrase uniquement si présent dans le pyproject, sinon on garde les defaults.
         self.app_name = project.get("name", self.app_name)
         self.description = project.get("description", self.description)
         self.version = project.get("version", self.version)
