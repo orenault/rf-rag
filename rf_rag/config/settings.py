@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     # même si jamais le chargement du pyproject ne se fait pas pour une raison X.
     app_name: str = "rf-rag"
     description: str = "RAG engine for Robot Framework (keywords, tests, libraries)."
-    version: str = "0.2.0"
+    version: str = "0.3.0"
 
     # --- API settings ---
     api_host: str = "127.0.0.1"

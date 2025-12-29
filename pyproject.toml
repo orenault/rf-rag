@@ -1,6 +1,6 @@
 [project]
 name = "rf-rag"
-version = "0.2.0"
+version = "0.3.0"
 description = "RAG engine for Robot Framework (keywords, tests, libraries)."
 readme = "README.md"
 requires-python = ">=3.11"
