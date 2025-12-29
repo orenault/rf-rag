@@ -1,0 +1,11 @@
+{
+  "library": "SeleniumLibrary",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "SeleniumLibrary Example Keyword",
+      "documentation": "Example documentation for SeleniumLibrary keyword.",
+      "arguments": []
+    }
+  ]
+}

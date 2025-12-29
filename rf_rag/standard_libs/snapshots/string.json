@@ -1,0 +1,11 @@
+{
+  "library": "String",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "String Example Keyword",
+      "documentation": "Example documentation for String keyword.",
+      "arguments": []
+    }
+  ]
+}

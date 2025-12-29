@@ -1,0 +1,11 @@
+{
+  "library": "XML",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "XML Example Keyword",
+      "documentation": "Example documentation for XML keyword.",
+      "arguments": []
+    }
+  ]
+}

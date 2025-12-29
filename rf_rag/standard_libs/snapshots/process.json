@@ -1,0 +1,11 @@
+{
+  "library": "Process",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "Process Example Keyword",
+      "documentation": "Example documentation for Process keyword.",
+      "arguments": []
+    }
+  ]
+}

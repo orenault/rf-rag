@@ -1,0 +1,11 @@
+{
+  "library": "Browser",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "Browser Example Keyword",
+      "documentation": "Example documentation for Browser keyword.",
+      "arguments": []
+    }
+  ]
+}

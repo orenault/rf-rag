@@ -1,0 +1,11 @@
+{
+  "library": "JSONLibrary",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "JSONLibrary Example Keyword",
+      "documentation": "Example documentation for JSONLibrary keyword.",
+      "arguments": []
+    }
+  ]
+}

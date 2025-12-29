@@ -1,0 +1,11 @@
+{
+  "library": "RequestsLibrary",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "RequestsLibrary Example Keyword",
+      "documentation": "Example documentation for RequestsLibrary keyword.",
+      "arguments": []
+    }
+  ]
+}

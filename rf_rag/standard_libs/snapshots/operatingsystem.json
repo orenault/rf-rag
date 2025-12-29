@@ -1,0 +1,11 @@
+{
+  "library": "OperatingSystem",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "OperatingSystem Example Keyword",
+      "documentation": "Example documentation for OperatingSystem keyword.",
+      "arguments": []
+    }
+  ]
+}

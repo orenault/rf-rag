@@ -1,0 +1,11 @@
+{
+  "library": "DateTime",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "DateTime Example Keyword",
+      "documentation": "Example documentation for DateTime keyword.",
+      "arguments": []
+    }
+  ]
+}

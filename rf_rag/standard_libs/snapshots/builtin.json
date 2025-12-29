@@ -1,0 +1,11 @@
+{
+  "library": "BuiltIn",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "BuiltIn Example Keyword",
+      "documentation": "Example documentation for BuiltIn keyword.",
+      "arguments": []
+    }
+  ]
+}

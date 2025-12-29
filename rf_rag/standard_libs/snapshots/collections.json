@@ -1,0 +1,11 @@
+{
+  "library": "Collections",
+  "version": "snapshot",
+  "keywords": [
+    {
+      "name": "Collections Example Keyword",
+      "documentation": "Example documentation for Collections keyword.",
+      "arguments": []
+    }
+  ]
+}

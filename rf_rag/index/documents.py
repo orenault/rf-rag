@@ -1,7 +1,8 @@
 from __future__ import annotations
-from dataclasses import dataclass
+
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Any, Dict
 
 from .metadata import WorkspaceMetadata, KeywordMeta, TestCaseMeta
 
@@ -12,10 +13,27 @@ from .metadata import WorkspaceMetadata, KeywordMeta, TestCaseMeta
 
 @dataclass
 class KeywordDocument:
-    """Indexable document representing a keyword."""
-    name: str       # REQUIRED by tests
-    content: str
-    source: Path
+    """Indexable document representing a keyword.
+
+    Backwards-compatible fields: tests instantiate with `id`, `content`, `metadata`.
+    Other builders may use `name` and `source`.
+    """
+    id: Optional[str] = None
+    name: Optional[str] = None
+    content: str = ""
+    metadata: Optional[Dict[str, Any]] = None
+    source: Optional[Path] = None
+
+    # US-106: optional embedding (non-breaking)
+    embedding: Optional[List[float]] = None
+
+    def with_embedding(self, vector: List[float]) -> "KeywordDocument":
+        """
+        Return a new KeywordDocument with the embedding set.
+
+        This method is immutable and does not modify the instance in place.
+        """
+        return replace(self, embedding=vector)
 
 
 @dataclass
@@ -50,8 +68,14 @@ def build_keyword_documents(meta: WorkspaceMetadata) -> List[KeywordDocument]:
 
         docs.append(
             KeywordDocument(
+                id=kw.name,
                 name=kw.name,
                 content=content,
+                metadata={
+                    "kind": kw.kind,
+                    "parent": kw.parent,
+                    "documentation": kw.documentation,
+                },
                 source=kw.source,
             )
         )

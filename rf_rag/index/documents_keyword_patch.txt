@@ -1,0 +1,16 @@
+US-106 requires KeywordDocument to support embeddings.
+
+Add the following OPTIONAL field and method to KeywordDocument
+(without breaking existing code):
+
+    embedding: list[float] | None = None
+
+    def with_embedding(self, vector: list[float]) -> "KeywordDocument":
+        return KeywordDocument(
+            id=self.id,
+            content=self.content,
+            metadata=self.metadata,
+            embedding=vector,
+        )
+
+This must be implemented in rf_rag/index/documents.py.
