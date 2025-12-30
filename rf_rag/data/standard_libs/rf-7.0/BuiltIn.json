@@ -1,0 +1,11 @@
+{
+  "library": "BuiltIn",
+  "rf_version": "7.0",
+  "keywords": [
+    {
+      "name": "Log",
+      "documentation": "Logs the given message with the given level.",
+      "arguments": ["message", "level=INFO"]
+    }
+  ]
+}
