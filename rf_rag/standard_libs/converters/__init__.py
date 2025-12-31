@@ -1,0 +1,1 @@
+from .generic import convert_snapshot_to_documents

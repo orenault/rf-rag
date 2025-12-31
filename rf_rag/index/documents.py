@@ -25,15 +25,15 @@ class KeywordDocument:
     source: Optional[Path] = None
 
     # US-106: optional embedding (non-breaking)
-    embedding: Optional[List[float]] = None
+    embedding: list[float] | None = None
 
-    def with_embedding(self, vector: List[float]) -> "KeywordDocument":
-        """
-        Return a new KeywordDocument with the embedding set.
-
-        This method is immutable and does not modify the instance in place.
-        """
-        return replace(self, embedding=vector)
+    def with_embedding(self, vector: list[float]) -> "KeywordDocument":
+        return KeywordDocument(
+            id=self.id,
+            content=self.content,
+            metadata=self.metadata,
+            embedding=vector,
+        )
 
 
 @dataclass

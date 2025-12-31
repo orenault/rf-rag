@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     description: str = "RAG engine for Robot Framework (keywords, tests, libraries)."
     version: str = "0.3.0"
 
+    SEARCH_ENABLED: bool = False
+    
     # --- API settings ---
     api_host: str = "127.0.0.1"
     api_port: int = 8000
