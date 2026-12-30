@@ -1,6 +1,7 @@
 import click
 import uvicorn
 
+from rf_rag.cli.commands.search import search_command
 from rf_rag.config.settings import settings
 
 
@@ -12,9 +13,23 @@ BANNER = r"""
 
 
 @click.group(help="RF-RAG command-line interface")
-def cli():
+@click.pass_context
+def cli(ctx):
     """Main CLI entrypoint."""
-    click.echo(BANNER)
+    if ctx.invoked_subcommand != "search":
+        click.echo(BANNER)
+
+
+@cli.command("search", help="Search the workspace indexed by the running RF-RAG server.")
+@click.argument("query")
+@click.option(
+    "--port", type=click.IntRange(1, 65535),
+    help="Server port (defaults to RF_RAG_API_PORT or 8000).",
+)
+@click.option("--limit", type=click.IntRange(1, 50), default=5, show_default=True)
+@click.option("--doc-type", type=click.Choice(["keyword", "testcase"]), help="Filter by document type.")
+def search_cmd(query, port, limit, doc_type):
+    search_command(query, port=port, limit=limit, doc_type=doc_type)
 
 
 # -----------------------------------------

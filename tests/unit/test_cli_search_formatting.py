@@ -1,15 +1,33 @@
-# tests/unit/test_cli_search_formatting.py
-
 from rf_rag.cli.search import format_search_results
 
-def test_format_search_results_does_not_crash(capsys):
+
+def test_format_search_results_keeps_server_order_and_source(capsys):
     results = [
-        {"id": "kw:Log", "score": 0.12, "content": "Logs a message"},
-        {"id": "kw:Sleep", "score": 0.34, "content": "Sleeps for time"},
+        {
+            "id": "opaque-id-1", "score": 1.3303258419,
+            "metadata": {
+                "type": "keyword", "name": "KW2", "parent": "suite",
+                "source": r"C:\dev\my tests\suite.robot",
+                "documentation": "First line\nSecond line.",
+            },
+        },
+        {
+            "id": "opaque-id-2", "score": 1.075906,
+            "metadata": {"type": "keyword", "name": "KW1", "parent": "res"},
+        },
+    ]
+    format_search_results(results)
+    assert capsys.readouterr().out.splitlines() == [
+        "1. [keyword] KW2 (suite) | distance: 1.3303",
+        r"   C:\dev\my tests\suite.robot",
+        "   First line Second line.",
+        "2. [keyword] KW1 (res) | distance: 1.0759",
     ]
 
-    format_search_results(results)
 
-    captured = capsys.readouterr()
-    assert "Log" in captured.out
-    assert "Sleep" in captured.out
+def test_format_search_results_without_metadata(capsys):
+    format_search_results([{"id": "kw:Log", "score": 0.0, "content": "Logs a message"}])
+    assert capsys.readouterr().out.splitlines() == [
+        "1. [document] kw:Log | distance: 0.0000",
+        "   Logs a message",
+    ]
