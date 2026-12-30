@@ -1,6 +1,6 @@
 from pathlib import Path
 from typing import Literal
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 import tomllib  # Python 3.11+ only
 
 
@@ -36,10 +36,7 @@ class Settings(BaseSettings):
     chroma_api_impl: str = "local"
     chroma_persist_dir: str = "./.chroma"
 
-    class Config:
-        # On laisse la vieille syntaxe pour éviter de tout changer ;
-        # ça génère un warning Pydantic v2 mais les tests s'en moquent.
-        env_prefix = "RF_RAG_"
+    model_config = SettingsConfigDict(env_prefix="RF_RAG_")
 
     def load_metadata_from_pyproject(self) -> None:
         """
