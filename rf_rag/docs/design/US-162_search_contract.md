@@ -8,6 +8,24 @@ le serveur utilise `RF_RAG_SEARCH_TOP_K` (5 par défaut) dans les deux modes.
 
 ## Recherche sémantique (par défaut ou mode=semantic)
 
+L'API répond en HTTP 200 avec `query`, `limit`, `filters`, `status` et
+`results`. La réponse sémantique ne contient pas de champ `mode`.
+
+| Statut | Signification |
+| --- | --- |
+| `disabled` | `RF_RAG_SEARCH_ENABLED=false`. Aucun accès à Chroma ni au modèle. |
+| `not_indexed` | Recherche activée, mais aucun document indexé dans ce processus. Exécuter `POST /index/local`. |
+| `ready` | Index disponible. Une liste vide signifie qu'aucun résultat ne respecte les filtres. |
+
+Les deux premiers statuts renvoient `results=[]`. La CLI les signale comme
+des erreurs distinctes. Si le modèle local est indisponible lorsqu'il est
+nécessaire, l'API renvoie HTTP 503 avec un champ `detail`. Il n'y a pas de
+bascule automatique en mode texte.
+
+Chaque résultat sémantique contient `id`, `content`, `metadata` et `score`.
+Les filtres incluent `type` si `doc_type` est précisé. La recherche porte sur
+les workspaces indexés dans ce processus ; `root` est réservé au mode texte.
+
 Pour une recherche de keywords ou une recherche sans filtre, les noms de
 keywords exacts (casse, espaces et underscores ignorés) sont prioritaires,
 même avec `limit=1`. Les autres résultats suivent l'ordre de proximité

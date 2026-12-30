@@ -6,33 +6,38 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 
 ---
 
-## [0.1.0] – 2025-11-23
+## [0.4.1]
+
 ### Added
-- Initial project structure using UV packaging.
-- First implementation of the FastAPI server (`rf_rag.api.server`).
-- `/ping` endpoint returning `{status, app, version}`.
-- Automatic metadata loading from `pyproject.toml`.
-- Basic CLI with commands:
-  - `rf-rag serve`
-  - `rf-rag ping`
-- Minimal configuration system (`settings`).
-- ChromaDB client singleton (static version).
-- Initial test suite:
-  - Settings tests
-  - Metadata tests
-  - CLI smoke test
-  - Ping endpoint test
-  - Package import test
-  - Path validation test
-  - Chroma client singleton tests
-- `.gitignore` file appropriate for Python, UV, Chroma, VSCode, pytest.
-- Release notes file `release_notes_v0.1.md`.
+- Offline semantic search over local keywords and test cases, using MiniLM
+  ONNX and an in-memory Chroma index. The model is installed explicitly via
+  `rf-rag prepare-model --download` or `--archive`.
+- Text search by name or documentation without a model or pre-indexing.
+- A CLI connected to the search API, with per-query limits and document filters.
+- Configurable server result limits and an optional maximum vector distance.
 
-### Notes
-- This version is the foundation for future work.
-- No indexing, no embeddings, no context endpoints yet.
+### Fixed
+- Static direct keyword calls are now available through `/context/keyword`.
+- Exact keyword names take priority within the permitted distance.
+- Local index updates remove stale documents for the selected workspace.
+- The package, API, `/ping` and CLI report the same version.
+- Offline tests isolate Chroma, verify real-model results when available,
+  and avoid leaving a server running on Windows.
 
-## [0.2.0] – 2025-XX-XX
+### Limitations
+- Reindex after restarting the server. The library snapshots are examples,
+  not a complete pre-built search index.
+
+## [0.4.0]
+
+- Introduced the initial embedding pipelines, search API, dependency graph,
+  keyword context and CLI. The original tag is retained for reference.
+
+## [0.3.0] – 2025-12-29
+
+- Added the library registry, sample snapshots and the `/stats` endpoint.
+
+## [0.2.0] – 2025-12-29
 
 ### Added
 - Full workspace metadata model (keywords, tests, resources, libraries)
@@ -58,3 +63,29 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 ### Notes
 - v0.2.0 marks the first complete and test-covered indexing + API layer
 - This version is suitable as a stable base for RAG embedding and vector storage
+
+## [0.1.0] – 2025-11-23
+### Added
+- Initial project structure using UV packaging.
+- First implementation of the FastAPI server (`rf_rag.api.server`).
+- `/ping` endpoint returning `{status, app, version}`.
+- Automatic metadata loading from `pyproject.toml`.
+- Basic CLI with commands:
+  - `rf-rag serve`
+  - `rf-rag ping`
+- Minimal configuration system (`settings`).
+- ChromaDB client singleton (static version).
+- Initial test suite:
+  - Settings tests
+  - Metadata tests
+  - CLI smoke test
+  - Ping endpoint test
+  - Package import test
+  - Path validation test
+  - Chroma client singleton tests
+- `.gitignore` file appropriate for Python, UV, Chroma, VSCode, pytest.
+- Release notes file `release_notes_v0.1.md`.
+
+### Notes
+- This version is the foundation for future work.
+- No indexing, no embeddings, no context endpoints yet.

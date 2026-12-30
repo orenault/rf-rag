@@ -4,6 +4,8 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import tomllib  # Python 3.11+ only
 
+from rf_rag import __version__
+
 
 class Settings(BaseSettings):
     """
@@ -20,7 +22,7 @@ class Settings(BaseSettings):
     # même si jamais le chargement du pyproject ne se fait pas pour une raison X.
     app_name: str = "rf-rag"
     description: str = "RAG engine for Robot Framework (keywords, tests, libraries)."
-    version: str = "0.3.0"
+    version: str = __version__
 
     SEARCH_ENABLED: bool = False
     search_top_k: int = Field(default=5, ge=1, le=50)
@@ -61,7 +63,10 @@ class Settings(BaseSettings):
         data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
         project = data.get("project", {})
 
-        # On écrase uniquement si présent dans le pyproject, sinon on garde les defaults.
+        # Do not read metadata from an unrelated project next to an installed package.
+        if project.get("name") != "rf-rag":
+            return
+
         self.app_name = project.get("name", self.app_name)
         self.description = project.get("description", self.description)
         self.version = project.get("version", self.version)

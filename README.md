@@ -1,194 +1,114 @@
-# rf-rag
-
-**rf-rag** is a Python-based indexing and API service for **Robot Framework workspaces**, designed to extract, normalize, and expose metadata (keywords, tests, libraries) for **RAG (Retrieval-Augmented Generation)** and tooling purposes.
-
-The project focuses on:
-- Static analysis of Robot Framework assets
-- Stable, testable metadata extraction
-- Clean API endpoints for downstream consumers (LLMs, search, documentation, QA tools)
-
----
-
-## 📦 Current version
+# RF-RAG 0.4.1
+
+Find reusable Robot Framework keywords and test cases in your own project.
+RF-RAG reads `.robot`, `.resource` and supported Python libraries without
+running the tests. It exposes the results through a local API and CLI.
+It does not generate tests or send project files to an LLM.
 
-**v0.2.0**
+## Quick start: no model or index needed
 
-This version delivers a complete **local indexing pipeline** with API access and full unit test coverage.
+Use Python 3.11+ and uv. From the repository root, install the locked
+dependencies once. This step may need internet access or a local package cache.
 
----
+```powershell
+uv sync --frozen
+uv run --frozen rf-rag --version
+uv run --frozen rf-rag serve --no-reload
+```
 
-## 🚀 Features by version
+The server listens on `127.0.0.1:8000` by default. Keep it local: callers
+can specify paths on the server. Use only with trusted clients.
 
-### v0.1.0 (historical)
-- File walker
-- Basic Robot / Resource parsing
-- Python library discovery (decorator-based)
+In another terminal at the repository root, search the included sample:
 
----
+```powershell
+uv run --frozen rf-rag search "Keyword from resource" --mode text --root "tests/functionnal/data/index_local/workspace" --limit 1
+```
 
-### v0.2.0 (current)
+The result is `KW1 (res)`, matched by documentation. Replace `--root` with
+your own project path. It is relative to the **server's** working directory
+unless absolute. Text mode reads the files on each request and ranks exact
+names, partial names, then documentation. It needs no Chroma index or model.
 
-#### ✅ Parsing & Discovery
-- `.robot` suite parsing
-- `.resource` file parsing
-- Python library discovery:
-  - `@library` decorator
-  - `Library` inheritance
-  - **`@keyword`-only classes supported**
-- Robust documentation extraction (single-line and multiline `...`)
-- Consistent keyword normalization
+## Semantic search with local MiniLM
 
-#### ✅ Metadata Model
-- Unified workspace metadata
-- Typed entities:
-  - Keywords
-  - Test cases
-  - Python libraries
-- Stable identifiers and paths
+Stop the server with Ctrl+C. Install the model **once**, using just one of
+these commands. The first explicitly downloads an archive; the second uses
+an existing local copy. Both verify its SHA-256 and refuse to overwrite a
+destination. The server never downloads the model.
 
-#### ✅ Indexing Pipeline
-- Keyword document generation
-- Test case document generation
-- Ready-for-RAG document format
+```powershell
+uv run --frozen rf-rag prepare-model --download
+uv run --offline --frozen --no-sync rf-rag prepare-model --archive "C:\models\onnx.tar.gz"
+```
 
-#### ✅ API Endpoints
-| Endpoint | Method | Description |
-|--------|-------|-------------|
-| `/ping` | GET | Health check |
-| `/keywords` | GET | List all detected keywords |
-| `/libraries` | GET | List Python RF libraries and their keywords |
-| `/tests` | GET | List test cases |
-| `/index/local` | POST | Build local index from a workspace |
+The default model directory is `~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx`.
+If you already have the model, skip installation and set `RF_RAG_EMBEDDINGS_MODEL`
+to the directory containing `model.onnx` and `tokenizer.json` in the server terminal.
 
-#### ✅ Tests
-- Full unit test coverage
-- Functional tests with externalized test data
-- No embedded test fixtures
-- Stable JSON comparison with dynamic path patching
+Enable semantic search and start the server in that terminal:
 
----
+```powershell
+$env:RF_RAG_SEARCH_ENABLED='true'; uv run --offline --frozen --no-sync rf-rag serve --no-reload
+```
 
-## 🗂 Project structure
+From another terminal, index the sample and search its documentation:
 
-```text
-rf_rag/
-├── api/
-│   ├── server.py
-│   └── routes/
-│       ├── ping.py
-│       ├── keywords.py
-│       ├── libraries.py
-│       ├── routes_tests.py
-│       └── index_local.py
-├── discovery/
-│   └── python_libs.py
-├── index/
-│   ├── metadata.py
-│   ├── metadata_builder.py
-│   └── documents.py
-├── parsers/
-│   ├── robot_parser.py
-│   └── resource_parser.py
-├── utils/
-│   └── file_walker.py
-└── config/
-    └── settings.py
+```powershell
+Invoke-RestMethod -NoProxy -Method Post -Uri 'http://127.0.0.1:8000/index/local' -ContentType 'application/json' -Body (@{root='tests/functionnal/data/index_local/workspace'} | ConvertTo-Json)
+uv run --offline --frozen --no-sync rf-rag search "Keyword from resource" --doc-type keyword --limit 1
+```
 
-🧪 Tests
+The sample contains three keywords and one test case. Use `--doc-type testcase`
+to search tests. Without `--mode text`, the CLI requests semantic search.
+The Chroma index is **in memory**: index again after each server restart or
+after changing project files. A reindex replaces stale documents for that
+workspace. Semantic queries search all workspaces indexed by that process.
 
-Run all tests:
+The default provider is ONNX, not the Python `sentence-transformers` package.
+The optional `sentence` provider needs that package and a compatible local
+model. It is not part of the locked installation.
 
-uv run pytest -vv
+## API and server configuration
 
+[Interactive API](http://127.0.0.1:8000/docs) · [Search contract](rf_rag/docs/design/US-162_search_contract.md)
 
-Test characteristics:
+| Method and path | Purpose |
+| --- | --- |
+| `GET /ping` | Server name, status and version |
+| `GET /keywords`, `/tests`, `/libraries` | Inspect a workspace using the `root` parameter |
+| `GET /context/keyword?name=KW%20One&root=tests/unit/data/metadata/small` | Direct calls found by static analysis, e.g. `Log` |
+| `POST /index/local` | Read a JSON body such as `{"root":"."}`. Only an enabled semantic server stores vectors. |
+| `GET /search?q=KW2` | Search the in-memory index; exact keyword names take priority |
+| `GET /search?q=KW2&mode=text&root=.` | Search the files directly, without embeddings |
+| `GET /stats` | Fixed counts for the library catalogue, not live index statistics |
 
-No embedded test data
+The 11 library entries are a registry with sample documentation, **not**
+a pre-indexed collection of complete libraries. The search corpus comes
+from your workspaces. RF-RAG does not execute libraries to discover keywords.
 
-All workspaces are copied to tmp_path
+Set environment variables before starting the server:
 
-Paths are dynamically patched
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `RF_RAG_SEARCH_ENABLED` | `false` | Enable vector indexing and semantic search |
+| `RF_RAG_SEARCH_TOP_K` | `5` | Default result limit, 1–50. Override with `limit` or `--limit`. |
+| `RF_RAG_SEARCH_MAX_DISTANCE` | Unset | Optional inclusive distance ceiling in semantic mode, even for exact names |
+| `RF_RAG_EMBEDDINGS_MODEL` | Local cache | Model directory for installation and inference |
 
-Deterministic ordering enforced
+A lower `score` means a shorter vector distance. Exact keyword matches can
+appear first even when their distance is higher. Text hits report `match`
+instead. See [configuration](rf_rag/docs/design/US-158_config_search.md)
+for details. The interactive `rf-rag menu` is separate from the `search` command.
 
-🔌 API usage
-Start the API locally
-uv run python -m rf_rag.api.server
+## Tests
 
+```powershell
+$env:RF_RAG_SEARCH_ENABLED='false'; uv run --offline --frozen --no-sync pytest -q -rs --pythonwarnings=error --tb=short
+```
 
-Default:
+Set `RF_RAG_TEST_MODEL` to an installed MiniLM directory to include the two
+real-model tests. Without it, those tests are skipped. The functional ping
+test runs its own loopback server on a free port.
 
-Host: http://localhost:8000
-
-Swagger UI: http://localhost:8000/docs
-
-Example: list keywords
-curl "http://localhost:8000/keywords?root=/path/to/workspace"
-
-Example: index a workspace
-curl -X POST "http://localhost:8000/index/local?root=/path/to/workspace"
-
-📐 Design principles
-
-Source of truth = code
-
-Design docs are descriptive, not prescriptive
-
-No implicit Robot Framework execution
-
-Static analysis only
-
-Predictable outputs (sorting enforced)
-
-🔖 Versioning strategy
-
-Semantic-ish versioning: vMAJOR.MINOR.PATCH
-
-MINOR increments for new capabilities
-
-PATCH increments for bugfixes only
-
-Git tags used for releases
-
-🏁 Roadmap (next)
-v0.3.0 (planned)
-
-Chroma / vector DB integration
-
-Embedding pipeline
-
-RAG query endpoints
-
-Incremental indexing
-
-
-## CLI
-
-### Install (dev)
-
-From the repository root:
-
-```bash
-uv pip install -e .
-This installs the rf-rag command in your current environment.
-
-Start the API server
-bash
-Copier le code
-rf-rag serve
-By default the server listens on:
-
-http://127.0.0.1:8000
-
-Notes (Windows)
-rf-rag is a console script installed in the active environment (venv).
-
-If the command is not found, make sure:
-
-your venv is activated (or you use uv run ...)
-
-the project is installed: uv pip install -e .
-
-
-rf-rag  menu
-This opens the RF-RAG interactive menu (if enabled in the CLI entrypoint).
+[Changelog](CHANGELOG.md) · [Apache License 2.0](LICENSE)

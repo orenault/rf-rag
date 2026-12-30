@@ -3,21 +3,26 @@ import uvicorn
 
 from rf_rag.cli.commands.search import search_command
 from rf_rag.config.settings import settings
+from rf_rag.embeddings.prepare_model import prepare_model
 
 
-BANNER = r"""
+BANNER = f"""
 =============================
-   RF-RAG — v0.1 (MVP)
+   RF-RAG — v{settings.version}
 =============================
 """
 
 
 @click.group(help="RF-RAG command-line interface")
+@click.version_option(version=settings.version, prog_name="rf-rag")
 @click.pass_context
 def cli(ctx):
     """Main CLI entrypoint."""
     if ctx.invoked_subcommand != "search":
         click.echo(BANNER)
+
+
+cli.add_command(prepare_model)
 
 
 @cli.command("search", help="Search keywords and test cases on the RF-RAG server.")
@@ -53,9 +58,9 @@ def serve_cmd(host, port, reload):
 # -----------------------------------------
 # menu (mini prompt loop)
 # -----------------------------------------
-@cli.command("menu", help="Interactive RF-RAG menu (minimal v0.1)")
+@cli.command("menu", help="Interactive RF-RAG menu")
 def menu_cmd():
-    click.echo("Entering RF-RAG interactive menu (v0.1)...")
+    click.echo("Entering RF-RAG interactive menu...")
     click.echo("Type 'help' for commands.")
 
     while True:
@@ -67,7 +72,7 @@ def menu_cmd():
 
         elif cmd == "help":
             click.echo("""
-Available commands (v0.1):
+Available commands:
   help        Show this help
   exit        Quit menu
   quit        Quit menu
