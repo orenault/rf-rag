@@ -12,7 +12,7 @@ class SentenceTransformerEmbedder(Embedder):
                 "Install rf-rag with embeddings support."
             ) from exc
 
-        self.model = SentenceTransformer(model_name)
+        self.model = SentenceTransformer(model_name, local_files_only=True)
 
     def embed(self, texts: List[str]) -> List[List[float]]:
-        return self.model.encode(texts, convert_to_numpy=False).tolist()
+        return self.model.encode(texts, convert_to_numpy=True).tolist()

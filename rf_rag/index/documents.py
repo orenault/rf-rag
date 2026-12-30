@@ -28,12 +28,7 @@ class KeywordDocument:
     embedding: list[float] | None = None
 
     def with_embedding(self, vector: list[float]) -> "KeywordDocument":
-        return KeywordDocument(
-            id=self.id,
-            content=self.content,
-            metadata=self.metadata,
-            embedding=vector,
-        )
+        return replace(self, embedding=vector)
 
 
 @dataclass
@@ -42,6 +37,11 @@ class TestCaseDocument:
     name: str       # REQUIRED by tests
     content: str
     source: Path
+    embedding: list[float] | None = None
+    metadata: Optional[Dict[str, Any]] = None
+
+    def with_embedding(self, vector: list[float]) -> "TestCaseDocument":
+        return replace(self, embedding=vector)
 
 
 # ======================================================================
@@ -108,6 +108,7 @@ def build_testcase_documents(meta: WorkspaceMetadata) -> List[TestCaseDocument]:
                 name=tc.name,
                 content=content,
                 source=tc.source,
+                metadata={"suite": tc.suite, "documentation": tc.documentation},
             )
         )
 

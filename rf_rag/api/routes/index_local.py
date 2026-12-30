@@ -3,9 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional, List
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from rf_rag.config.settings import Settings
 from rf_rag.index.metadata_builder import build_workspace_metadata
 from rf_rag.index.documents import (
     KeywordDocument,
@@ -42,6 +43,15 @@ def index_local(req: IndexRequest):
     # Build RAG documents
     keyword_docs: List[KeywordDocument] = build_keyword_documents(meta)
     testcase_docs: List[TestCaseDocument] = build_testcase_documents(meta)
+
+    settings = Settings()
+    if settings.SEARCH_ENABLED:
+        from rf_rag.rag.search import index_workspace
+
+        try:
+            index_workspace(settings, meta.root, keyword_docs, testcase_docs)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return {
         "root": str(meta.root),

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings
 import tomllib  # Python 3.11+ only
 
@@ -21,7 +22,11 @@ class Settings(BaseSettings):
     version: str = "0.3.0"
 
     SEARCH_ENABLED: bool = False
-    
+    embeddings_provider: Literal["onnx", "sentence"] = "onnx"
+    embeddings_model: Path = (
+        Path.home() / ".cache" / "chroma" / "onnx_models" / "all-MiniLM-L6-v2" / "onnx"
+    )
+
     # --- API settings ---
     api_host: str = "127.0.0.1"
     api_port: int = 8000

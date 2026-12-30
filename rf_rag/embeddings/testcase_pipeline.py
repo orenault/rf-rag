@@ -11,13 +11,8 @@ class TestCaseEmbeddingPipeline:
         self.embedder = embedder
 
     def embed(self, documents: Iterable[TestCaseDocument]) -> List[TestCaseDocument]:
-        texts = [doc.content for doc in documents]
-        vectors = self.embedder.embed(texts)
-
-        embedded_docs: List[TestCaseDocument] = []
-        for doc, vector in zip(documents, vectors):
-            # Attach embedding dynamically (non-breaking)
-            doc.embedding = vector
-            embedded_docs.append(doc)
-
-        return embedded_docs
+        batch = list(documents)
+        if not batch:
+            return []
+        vectors = self.embedder.embed([doc.content for doc in batch])
+        return [doc.with_embedding(vector) for doc, vector in zip(batch, vectors, strict=True)]

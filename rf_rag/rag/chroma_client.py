@@ -9,6 +9,7 @@ Chroma client helper for RF-RAG v0.1
 """
 
 from chromadb import EphemeralClient
+from chromadb.config import Settings as ChromaSettings
 
 _chroma_client = None
 
@@ -18,6 +19,6 @@ def get_chroma_client():
     global _chroma_client
 
     if _chroma_client is None:
-        _chroma_client = EphemeralClient()
+        _chroma_client = EphemeralClient(settings=ChromaSettings(anonymized_telemetry=False))
 
     return _chroma_client

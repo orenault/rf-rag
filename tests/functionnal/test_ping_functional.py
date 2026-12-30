@@ -1,71 +1,55 @@
+import socket
 import subprocess
+import sys
 import time
+
 import requests
-from pathlib import Path
 
 
-def test_ping_functional():
-    """
-    Test fonctionnel complet du endpoint /ping.
+def test_ping_functional(tmp_path):
+    """Run the CLI without a reload worker and check its own HTTP server."""
+    host = "127.0.0.1"
+    with socket.socket() as probe:
+        probe.bind((host, 0))
+        port = probe.getsockname()[1]
 
-    ⚙️ 1) démarre rf-rag serve en sous-processus
-    ⏱ 2) attend que l'API soit réellement up
-    🔍 3) envoie une requête GET /ping
-    🧪 4) vérifie le payload
-    🧹 5) stoppe proprement le serveur
-    """
-
-    # --- 1) Démarrage du serveur ---
-    print("\n[STEP] Démarrage du serveur rf-rag...")
-    process = subprocess.Popen(
-        ["rf-rag", "serve"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True
-    )
-
-    try:
-        # --- 2) Attente active de l'API ---
-        print("[STEP] Attente que le serveur soit UP...")
-
-        ok = False
-        for _ in range(30):  # 30 tentatives sur 5 secondes env.
-            try:
-                r = requests.get("http://127.0.0.1:8000/ping", timeout=0.2)
-                if r.status_code == 200:
-                    ok = True
-                    break
-            except Exception:
-                time.sleep(0.2)
-
-        assert ok, "Le serveur n'a pas répondu sur /ping"
-
-        print("[INFO] Serveur UP ✓")
-
-        # --- 3) Requête réelle sur /ping ---
-        print("[STEP] Appel GET /ping ...")
-        resp = requests.get("http://127.0.0.1:8000/ping")
-        print(f"[DEBUG] Response status = {resp.status_code}")
-        print(f"[DEBUG] Response JSON = {resp.json()}")
-
-        assert resp.status_code == 200
-        data = resp.json()
-
-        # --- 4) Vérifications précises ---
-        print("[STEP] Vérification du payload renvoyé...")
-        assert data["status"] == "ok"
-        assert "version" in data
-        assert "name" in data
-
-        print("[SUCCESS] Test fonctionnel /ping OK ✓")
-
-    finally:
-        # --- 5) On arrête le serveur ---
-        print("[STEP] Arrêt du serveur...")
-        process.terminate()
+    url = f"http://{host}:{port}/ping"
+    log = tmp_path / "server.log"
+    with log.open("wb") as output, requests.Session() as session:
+        session.trust_env = False
+        process = subprocess.Popen(
+            [
+                sys.executable, "-m", "rf_rag.cli.main", "serve",
+                "--host", host, "--port", str(port), "--no-reload",
+            ],
+            stdout=output,
+            stderr=subprocess.STDOUT,
+        )
         try:
-            process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            process.kill()
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise AssertionError(log.read_text(encoding="utf-8", errors="replace"))
+                try:
+                    response = session.get(url, timeout=1)
+                except (requests.ConnectionError, requests.Timeout):
+                    time.sleep(0.1)
+                    continue
+                break
+            else:
+                raise AssertionError(f"Timeout waiting for {url}: {log.read_text(errors='replace')}")
 
-        print("[INFO] Serveur arrêté ✓")
+            assert process.poll() is None
+            assert response.status_code == 200
+            data = response.json()
+            assert data["status"] == "ok"
+            assert data["name"] == "rf-rag"
+            assert data["version"]
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=3)
