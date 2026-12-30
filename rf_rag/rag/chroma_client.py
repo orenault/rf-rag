@@ -1,24 +1,21 @@
-# rf_rag/rag/chroma_client.py
+"""One local Chroma client per configured storage directory."""
+from functools import lru_cache
+from pathlib import Path
 
-"""
-Chroma client helper for RF-RAG v0.1
-
-- Default: Ephemeral in-memory client (no disk persistence)
-- Singleton pattern: same instance returned every time
-- Fully compatible with Chroma >= 1.3
-"""
-
-from chromadb import EphemeralClient
+from chromadb import EphemeralClient, PersistentClient
 from chromadb.config import Settings as ChromaSettings
 
-_chroma_client = None
+from rf_rag.config.settings import settings
+
+
+@lru_cache(maxsize=1)
+def _client(path: Path | None):
+    options = ChromaSettings(anonymized_telemetry=False)
+    if path is None:
+        return EphemeralClient(settings=options)
+    return PersistentClient(path=str(path), settings=options)
 
 
 def get_chroma_client():
-    """Return a singleton Ephemeral Chroma client."""
-    global _chroma_client
-
-    if _chroma_client is None:
-        _chroma_client = EphemeralClient(settings=ChromaSettings(anonymized_telemetry=False))
-
-    return _chroma_client
+    path = settings.chroma_persist_dir
+    return _client(path.expanduser().resolve() if path is not None else None)

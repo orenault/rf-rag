@@ -1,8 +1,16 @@
 import click
 import uvicorn
 
+try:
+    from rf_rag.config.settings import settings
+except (ValueError, OSError, RuntimeError) as exc:
+    raise SystemExit(f"RF-RAG configuration error: {exc}") from exc
+
+from rf_rag.cli.commands.config import config_command
+from rf_rag.cli.commands.index import index_command
 from rf_rag.cli.commands.search import search_command
-from rf_rag.config.settings import settings
+from rf_rag.cli.menu import menu
+from rf_rag.cli.stats import stats_command
 from rf_rag.embeddings.prepare_model import prepare_model
 
 
@@ -18,7 +26,7 @@ BANNER = f"""
 @click.pass_context
 def cli(ctx):
     """Main CLI entrypoint."""
-    if ctx.invoked_subcommand != "search":
+    if ctx.invoked_subcommand not in ("search", "menu", "stats", "index", "config"):
         click.echo(BANNER)
 
 
@@ -44,7 +52,7 @@ def search_cmd(query, port, limit, doc_type, mode, root):
 # -----------------------------------------
 @cli.command("serve", help="Start the RF-RAG API server")
 @click.option("--host", default=None, help="Override host")
-@click.option("--port", type=int, default=None, help="Override port")
+@click.option("--port", type=click.IntRange(1, 65535), default=None, help="Override port")
 @click.option("--reload/--no-reload", default=True, help="Auto-reload")
 def serve_cmd(host, port, reload):
     uvicorn.run(
@@ -52,42 +60,49 @@ def serve_cmd(host, port, reload):
         host=host or settings.api_host,
         port=port or settings.api_port,
         reload=reload,
+        ws="none",  # HTTP API only; do not load optional WebSocket protocols.
     )
 
 
-# -----------------------------------------
-# menu (mini prompt loop)
-# -----------------------------------------
+def server_port(function):
+    return click.option("--port", type=click.IntRange(1, 65535),
+                        help="Override the configured server port.")(function)
+
+
+@cli.group("index", help="Index a workspace on the RF-RAG server.")
+def index_group():
+    pass
+
+
+@index_group.command("local", help="Index a folder on the server.")
+@click.argument("root", required=False, default=".")
+@server_port
+def index_local_cmd(root, port):
+    index_command("local", root, port=port)
+
+
+@index_group.command("url", help="Import a public HTTPS RF file or workspace ZIP.")
+@click.argument("url")
+@server_port
+def index_url_cmd(url, port):
+    index_command("url", url, port=port)
+
+
+@cli.command("stats", help="Show the library catalogue and the active vector index.")
+@server_port
+def stats_cmd(port):
+    stats_command(port)
+
+
+@cli.command("config", help="Show the effective local configuration.")
+def config_cmd():
+    config_command()
+
+
 @cli.command("menu", help="Interactive RF-RAG menu")
-def menu_cmd():
-    click.echo("Entering RF-RAG interactive menu...")
-    click.echo("Type 'help' for commands.")
-
-    while True:
-        cmd = input("rf-rag> ").strip().lower()
-
-        if cmd in ["exit", "quit"]:
-            click.echo("Exiting RF-RAG menu.")
-            break
-
-        elif cmd == "help":
-            click.echo("""
-Available commands:
-  help        Show this help
-  exit        Quit menu
-  quit        Quit menu
-  ping        Show configured API URL
-""")
-
-        elif cmd == "ping":
-            url = f"http://{settings.api_host}:{settings.api_port}/ping"
-            click.echo(f"Configured ping URL: {url}")
-
-        elif cmd == "":
-            continue
-
-        else:
-            click.echo(f"Unknown command: {cmd}")
+@server_port
+def menu_cmd(port):
+    menu(port or settings.api_port)
 
 
 # -----------------------------------------

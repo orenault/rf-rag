@@ -3,7 +3,7 @@ from __future__ import annotations
 import uvicorn
 from fastapi import FastAPI
 
-from rf_rag.config.settings import Settings
+from rf_rag.config.settings import Settings, settings as default_settings
 
 # Import des routers API
 from rf_rag.api.routes.ping import router as ping_router
@@ -11,9 +11,10 @@ from rf_rag.api.routes.keywords import router as keywords_router
 from rf_rag.api.routes.libraries import router as libraries_router
 from rf_rag.api.routes.routes_tests import router as tests_router
 from rf_rag.api.routes.index_local import router as index_local_router
+from rf_rag.api.routes.index_url import router as index_url_router
 from rf_rag.api.routes.search import router as search_router
 from rf_rag.api.routes.stats import router as stats_router
-from rf_rag.api.routes.context_keyword import router as context_keyword_router  # <-- AJOUT
+from rf_rag.api.routes.context_keyword import router as context_keyword_router
 
 
 # --------------------------------------------------------------------------------------
@@ -40,9 +41,10 @@ def create_app() -> FastAPI:
     app.include_router(libraries_router)
     app.include_router(tests_router)
     app.include_router(index_local_router)
+    app.include_router(index_url_router)
     app.include_router(search_router)
-    app.include_router(context_keyword_router)  # <-- AJOUT
-    app.include_router(ping_router)    
+    app.include_router(context_keyword_router)
+    app.include_router(ping_router)
     app.include_router(stats_router)
 
     return app
@@ -58,7 +60,8 @@ app = create_app()
 if __name__ == "__main__":
     uvicorn.run(
         "rf_rag.api.server:app",
-        host="0.0.0.0",
-        port=8000,
+        host=default_settings.api_host,
+        port=default_settings.api_port,
+        ws="none",
         reload=True,
     )

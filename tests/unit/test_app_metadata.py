@@ -31,3 +31,5 @@ def test_cli_version_and_banner_match_api():
     ping = runner.invoke(cli, ["ping"])
     assert ping.exit_code == 0
     assert f"RF-RAG — v{app.version}" in ping.output
+    config = runner.invoke(cli, ["config"])
+    assert config.exit_code == 0 and f"{settings.api_host}:{settings.api_port}" in config.output

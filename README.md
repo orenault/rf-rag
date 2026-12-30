@@ -1,4 +1,4 @@
-# RF-RAG 0.4.1
+# RF-RAG 0.5.0
 
 Find reusable Robot Framework keywords and test cases in your own project.
 RF-RAG reads `.robot`, `.resource` and supported Python libraries without
@@ -29,6 +29,51 @@ The result is `KW1 (res)`, matched by documentation. Replace `--root` with
 your own project path. It is relative to the **server's** working directory
 unless absolute. Text mode reads the files on each request and ranks exact
 names, partial names, then documentation. It needs no Chroma index or model.
+
+## Interactive menu and project configuration
+
+Start the local server as above. In a second terminal, use:
+
+```powershell
+$env:RF_RAG_LANGUAGE='fr'; uv run --offline --frozen --no-sync rf-rag menu
+```
+
+In an interactive terminal, click an action or use **↑/↓** and **Enter**.
+The menu stays visible above the results. **Tab** moves between fields and
+buttons. **Esc** returns to the list or quits from the list. You can also use
+**1** for a local folder, **2** for a public HTTPS source, **3** to search,
+**4** for statistics, **5** for configuration or **6** to quit.
+
+For a local folder, enter a server path or use **Browse** if Tk is available
+and the server shares the local filesystem. The menu remembers the last
+successfully indexed folder. In **Search**, press Enter for text search or
+click **Semantic** to use the server's vector index. The top bar shows the
+server address, version and document count. Configuration is available offline.
+
+With redirected input or output, the menu keeps the line-based interface.
+It accepts the same numbers, command names, `help`, `ping` and `exit`.
+
+For repeatable settings, copy [rf-rag.example.toml](rf-rag.example.toml)
+to `rf-rag.toml` in the working directory, or set `RF_RAG_CONFIG` to the file.
+The server and CLI each read their own configuration. Restart them after edits.
+CLI options override `RF_RAG_*` environment variables, which override TOML,
+which overrides defaults. Relative TOML paths start at the config file.
+Use forward slashes or TOML literal strings for Windows paths.
+
+```toml
+[api]
+port = 8001
+[cli]
+language = "fr"
+[search]
+enabled = false
+```
+
+`rf-rag config` shows effective local settings. The menu and result labels use
+English, French or German, with English fallback. Commands, option names and
+API fields stay stable. The optional `[llm]` block describes a future consumer;
+RF-RAG does not call it. Do not put credentials in the TOML.
+See the [v0.5 contract](rf_rag/docs/design/v0.5.md) for all settings.
 
 ## Semantic search with local MiniLM
 
@@ -61,13 +106,32 @@ uv run --offline --frozen --no-sync rf-rag search "Keyword from resource" --doc-
 
 The sample contains three keywords and one test case. Use `--doc-type testcase`
 to search tests. Without `--mode text`, the CLI requests semantic search.
-The Chroma index is **in memory**: index again after each server restart or
-after changing project files. A reindex replaces stale documents for that
-workspace. Semantic queries search all workspaces indexed by that process.
+Chroma is **in memory by default**. For persistence, set `[chroma]` with
+`path = ".chroma"` in the TOML, or set `RF_RAG_CHROMA_PERSIST_DIR`.
+Use a dedicated directory and one server per index. A persistent index survives
+restarts. Use a new directory when changing the embedding model; RF-RAG checks
+the provider and model path, not changes to the files at that path. Reindex
+after changing source files. Semantic search covers all workspaces in the index.
 
 The default provider is ONNX, not the Python `sentence-transformers` package.
 The optional `sentence` provider needs that package and a compatible local
 model. It is not part of the locked installation.
+
+## Indexing from the CLI
+
+```powershell
+uv run --offline --frozen --no-sync rf-rag index local "tests/functionnal/data/index_local/workspace"
+uv run --offline --frozen --no-sync rf-rag stats
+```
+
+`rf-rag index url "https://example.org/tests.zip"` explicitly asks the **server**
+to download a public RF file or workspace ZIP. Replace the example URL with
+your own. No repository checkout, authentication or code execution is involved.
+The printed server directory can be used as `--root` for text search and as
+`root` for context requests, even without an embedding model. Reimport to
+refresh. The server keeps an RF-only snapshot in the configured URL cache.
+Use a trusted source; the files and their documentation are untrusted input.
+See [limits and validation](rf_rag/docs/design/v0.5.md#url-import).
 
 ## API and server configuration
 
@@ -79,9 +143,10 @@ model. It is not part of the locked installation.
 | `GET /keywords`, `/tests`, `/libraries` | Inspect a workspace using the `root` parameter |
 | `GET /context/keyword?name=KW%20One&root=tests/unit/data/metadata/small` | Direct calls found by static analysis, e.g. `Log` |
 | `POST /index/local` | Read a JSON body such as `{"root":"."}`. Only an enabled semantic server stores vectors. |
-| `GET /search?q=KW2` | Search the in-memory index; exact keyword names take priority |
+| `POST /index/url` | Import a public HTTPS file or ZIP with `{"url":"https://example.org/tests.zip"}` |
+| `GET /search?q=KW2` | Search the vector index; exact keyword names take priority |
 | `GET /search?q=KW2&mode=text&root=.` | Search the files directly, without embeddings |
-| `GET /stats` | Fixed counts for the library catalogue, not live index statistics |
+| `GET /stats` | Library catalogue only; use `?index=true` to include live vector count |
 
 The 11 library entries are a registry with sample documentation, **not**
 a pre-indexed collection of complete libraries. The search corpus comes
@@ -99,7 +164,7 @@ Set environment variables before starting the server:
 A lower `score` means a shorter vector distance. Exact keyword matches can
 appear first even when their distance is higher. Text hits report `match`
 instead. See [configuration](rf_rag/docs/design/US-158_config_search.md)
-for details. The interactive `rf-rag menu` is separate from the `search` command.
+for details. The menu uses the same search command and server as the CLI.
 
 ## Tests
 

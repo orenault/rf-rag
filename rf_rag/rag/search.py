@@ -16,6 +16,17 @@ from rf_rag.rag.chroma_client import get_chroma_client
 COLLECTION_NAME = "rf-rag"
 
 
+def _check_model(collection: Collection, settings: Settings) -> None:
+    if settings.chroma_persist_dir is None:
+        return
+    model = f"{settings.embeddings_provider}:{settings.embeddings_model.expanduser().resolve()}"
+    if (collection.metadata or {}).get("rf_rag_model") == model:
+        return
+    if collection.count():
+        raise RuntimeError("The Chroma index uses a different or unknown model. Use a new Chroma path.")
+    collection.modify(metadata={**(collection.metadata or {}), "rf_rag_model": model})
+
+
 def index_workspace(
     settings: Settings,
     workspace: Path,
@@ -27,7 +38,11 @@ def index_workspace(
         *KeywordEmbeddingPipeline(embedder).embed(keywords),
         *TestCaseEmbeddingPipeline(embedder).embed(testcases),
     ]
-    index_documents_with_embeddings(get_chroma_client(), documents, COLLECTION_NAME, workspace=workspace)
+    client = get_chroma_client()
+    if settings.chroma_persist_dir is not None:
+        collection = client.get_or_create_collection(name=COLLECTION_NAME, embedding_function=None)
+        _check_model(collection, settings)
+    index_documents_with_embeddings(client, documents, COLLECTION_NAME, workspace=workspace)
 
 
 def _query_hits(
@@ -67,6 +82,7 @@ def search_documents(
     if collection.count() == 0:
         return "not_indexed", []
 
+    _check_model(collection, settings)
     vectors = create_embedder(settings).embed([query])
     # Prioritize exact names before applying the limit, even outside the semantic top K.
     exact = []

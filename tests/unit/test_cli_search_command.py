@@ -7,6 +7,8 @@ from click.testing import CliRunner
 from rf_rag.cli.commands import search
 from rf_rag.cli.main import cli
 
+pytestmark = pytest.mark.usefixtures("english_cli")
+
 
 @pytest.fixture
 def connection(monkeypatch):

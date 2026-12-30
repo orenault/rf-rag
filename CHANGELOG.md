@@ -6,6 +6,22 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 
 ---
 
+## [0.5.0]
+
+### Added
+- Optional TOML configuration with environment overrides and a sample file.
+- English, French and German CLI messages with English fallback.
+- Persistent mouse and keyboard menu with a live dashboard, indexing progress and search.
+- `rf-rag config`, `stats`, `index local` and `index url`.
+- Explicit public HTTPS RF file and ZIP imports via `POST /index/url`.
+- Optional Chroma persistence and live vector counts via `GET /stats?index=true`.
+- Optional indexing progress streams; the default response remains JSON.
+
+### Notes
+- Chroma remains in memory unless a directory is configured.
+- The LLM settings are descriptive only. No LLM is called.
+- The API serves HTTP only. Keep it local and use trusted sources.
+
 ## [0.4.1]
 
 ### Added

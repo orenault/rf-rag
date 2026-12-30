@@ -1,0 +1,30 @@
+# Copy to rf-rag.toml, or point RF_RAG_CONFIG to this file.
+# Relative paths are resolved from this file, not from the client.
+[api]
+host = "127.0.0.1"
+port = 8000
+
+[cli]
+language = "en"  # en, fr, de
+
+[chroma]
+# Omit path for an in-memory index. Use a dedicated directory for persistence.
+# path = ".chroma"
+
+[search]
+enabled = false
+top_k = 5
+# max_distance = 1.5
+
+[embeddings]
+provider = "onnx"
+# model = "models/onnx"
+
+[index]
+# url_cache = "~/.cache/rf-rag/workspaces"
+
+[llm]
+# Metadata only. RF-RAG does not call an LLM. Never put credentials here.
+provider = "disabled"  # disabled, local, remote
+# model = "my-local-model"
+# endpoint = "http://127.0.0.1:11434"

@@ -1,78 +1,87 @@
-from __future__ import annotations
-
+from collections.abc import Iterator
+import json
 from pathlib import Path
-from typing import Optional, List
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from rf_rag.config.settings import Settings
-from rf_rag.index.metadata_builder import build_workspace_metadata
-from rf_rag.index.documents import (
-    KeywordDocument,
-    TestCaseDocument,
-    build_keyword_documents,
-    build_testcase_documents,
-)
+from rf_rag.index.documents import build_keyword_documents, build_testcase_documents
+from rf_rag.index.metadata import WorkspaceMetadata
+from rf_rag.index.metadata_builder import load_workspace_files
 
 
 router = APIRouter(prefix="/index/local", tags=["index"])
 
 
-# ------------------------------
-# Pydantic model for input body
-# ------------------------------
 class IndexRequest(BaseModel):
-    root: Optional[str] = "."
+    root: str = "."
 
 
-# ------------------------------
-# Endpoint: index the workspace
-# ------------------------------
-@router.post("", summary="Indexer le workspace local", response_model=None)
-def index_local(req: IndexRequest):
-    """
-    Indexe un workspace local :
-    - parse les fichiers Robot Framework et libs Python
-    - génère les métadonnées
-    - génère les documents RAG (keywords + testcases)
-    """
-    root_path = Path(req.root).resolve()
-    meta = build_workspace_metadata(root_path)
+def index_events(root: Path, *, require_content: bool = False) -> Iterator[dict]:
+    """Use one pipeline for local folders and imported URL workspaces."""
+    if not root.is_dir():
+        raise HTTPException(400, "Workspace root must be a directory.")
+    meta = WorkspaceMetadata(root=root)
+    yield {"phase": "scan"}
+    try:
+        for current, total in load_workspace_files(meta):
+            if current == total or current % max(1, total // 100) == 0:
+                yield {"phase": "files", "current": current, "total": total}
+    except OSError as exc:
+        raise HTTPException(400, "Cannot read workspace files.") from exc
 
-    # Build RAG documents
-    keyword_docs: List[KeywordDocument] = build_keyword_documents(meta)
-    testcase_docs: List[TestCaseDocument] = build_testcase_documents(meta)
-
+    keywords = build_keyword_documents(meta)
+    tests = build_testcase_documents(meta)
+    if require_content and not (keywords or tests):
+        raise HTTPException(422, "No keywords or test cases were found.")
     settings = Settings()
     if settings.SEARCH_ENABLED:
         from rf_rag.rag.search import index_workspace
 
+        yield {"phase": "vectors"}
         try:
-            index_workspace(settings, meta.root, keyword_docs, testcase_docs)
+            index_workspace(settings, meta.root, keywords, tests)
         except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            raise HTTPException(503, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
-    return {
+    yield {"result": {
         "root": str(meta.root),
         "keywords": [
-            {
-                "name": kw.name,
-                "kind": kw.kind,
-                "parent": kw.parent,
-            }
-            for kw in meta.keywords  # <== Utilise meta.keywords (KeywordMeta) au lieu de keyword_docs
+            {"name": kw.name, "kind": kw.kind, "parent": kw.parent} for kw in meta.keywords
         ],
-        "testcases": [
-            {
-                "name": tc.name,
-                "suite": tc.suite,
-            }
-            for tc in meta.tests  # <== Utilise meta.tests (TestCaseMeta) au lieu de testcase_docs
-        ],
-        "keywords_indexed": len(keyword_docs),
-        "testcases_indexed": len(testcase_docs),
+        "testcases": [{"name": tc.name, "suite": tc.suite} for tc in meta.tests],
+        "keywords_indexed": len(keywords),
+        "testcases_indexed": len(tests),
         "suites_found": len(meta.robot_suites),
         "resources_found": len(meta.resource_files),
         "python_libraries_found": len(meta.python_libraries),
-    }
+    }}
+
+
+def index_response(events: Iterator[dict], progress: bool):
+    if not progress:
+        for event in events:
+            if "result" in event:
+                return event["result"]
+        raise HTTPException(500, "Indexing ended without a result.")
+
+    def stream():
+        try:
+            for event in events:
+                yield json.dumps(event) + "\n"
+        except HTTPException as exc:
+            # Headers have already been sent; preserve the error in the final event.
+            yield json.dumps({"status": exc.status_code, "error": exc.detail}) + "\n"
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+
+@router.post("", summary="Index a local workspace", response_model=None)
+def index_local(req: IndexRequest, progress: bool = False):
+    if not req.root.strip():
+        raise HTTPException(400, "Workspace root must be a directory.")
+    return index_response(index_events(Path(req.root).resolve()), progress)

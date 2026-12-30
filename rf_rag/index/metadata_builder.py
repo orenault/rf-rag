@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 from rf_rag.fs.file_walker import scan_workspace
@@ -77,41 +78,29 @@ def _build_from_python_library(lib: PythonLibrary, meta: WorkspaceMetadata) -> N
         )
 
 
+def load_workspace_files(meta: WorkspaceMetadata) -> Iterator[tuple[int, int]]:
+    """Populate metadata one file at a time and report actual file counts."""
+    files = scan_workspace(meta.root)
+    groups = (
+        (files.get("robot", []), lambda path: [parse_robot_file(path)], meta.robot_suites, _build_from_robot_suite),
+        (files.get("resource", []), lambda path: [parse_resource_file(path)], meta.resource_files, _build_from_resource_file),
+        (files.get("python", []), lambda path: discover_python_libraries([path]), meta.python_libraries, _build_from_python_library),
+    )
+    total = sum(len(paths) for paths, *_ in groups)
+    processed = 0
+    yield processed, total
+    for paths, parse, items, add in groups:
+        for path in paths:
+            for item in parse(path):
+                items.append(item)
+                add(item, meta)
+            processed += 1
+            yield processed, total
+
+
 def build_workspace_metadata(root: Path | str) -> WorkspaceMetadata:
-    """
-    High-level builder that scans a workspace directory and aggregates metadata.
-
-    Steps:
-    - use scan_workspace to find .robot / .resource / .py
-    - parse robot & resource files into structured models
-    - discover python libraries & keywords
-    - flatten everything into WorkspaceMetadata
-    """
-    root = Path(root).resolve()
-    meta = WorkspaceMetadata(root=root)
-
-    # 1) Walk files
-    files = scan_workspace(root)
-    robot_files = files.get("robot", [])
-    resource_files = files.get("resource", [])
-    python_files = files.get("python", [])
-
-    # 2) Parse .robot suites
-    for path in robot_files:
-        suite = parse_robot_file(path)
-        meta.robot_suites.append(suite)
-        _build_from_robot_suite(suite, meta)
-
-    # 3) Parse .resource files
-    for path in resource_files:
-        res = parse_resource_file(path)
-        meta.resource_files.append(res)
-        _build_from_resource_file(res, meta)
-
-    # 4) Discover Python libraries
-    libs = discover_python_libraries(python_files)
-    meta.python_libraries.extend(libs)
-    for lib in libs:
-        _build_from_python_library(lib, meta)
-
+    """Collect suites, resources and Python libraries without running their code."""
+    meta = WorkspaceMetadata(root=Path(root).resolve())
+    for _ in load_workspace_files(meta):
+        pass
     return meta

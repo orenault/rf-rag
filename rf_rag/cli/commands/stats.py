@@ -1,5 +1,3 @@
-def show_stats(client):
-    stats = client.get("/stats").json()
-    print("RF-RAG statistics")
-    print("-----------------")
-    print(f"Standard libraries indexed: {stats['standard_libraries']['count']}")
+from rf_rag.cli.stats import show_stats, stats_command
+
+__all__ = ["show_stats", "stats_command"]

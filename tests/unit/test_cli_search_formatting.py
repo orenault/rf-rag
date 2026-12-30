@@ -1,4 +1,8 @@
+import pytest
+
 from rf_rag.cli.search import format_search_results
+
+pytestmark = pytest.mark.usefixtures("english_cli")
 
 
 def test_format_search_results_keeps_server_order_and_source(capsys):
