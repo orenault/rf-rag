@@ -11,6 +11,8 @@ from rf_rag.rag import search
 @pytest.fixture
 def api(monkeypatch, tmp_path):
     monkeypatch.setenv("RF_RAG_SEARCH_ENABLED", "false")
+    monkeypatch.delenv("RF_RAG_SEARCH_TOP_K", raising=False)
+    monkeypatch.setenv("RF_RAG_SEARCH_MAX_DISTANCE", "0")
     monkeypatch.setenv("RF_RAG_EMBEDDINGS_MODEL", str(tmp_path / "missing"))
     forbidden = Mock(side_effect=AssertionError("Text search must not use a model or Chroma"))
     monkeypatch.setattr(search, "get_chroma_client", forbidden)
@@ -40,7 +42,7 @@ def test_text_search_from_real_workspace_without_indexing(api):
         assert "_keyword_key" not in hit["metadata"]
 
 
-def test_rank_filter_and_limit_are_applied_to_the_requested_workspace(api, tmp_path):
+def test_rank_filter_and_limit_are_applied_to_the_requested_workspace(api, tmp_path, monkeypatch):
     project = tmp_path / "project"
     project.mkdir()
     (tmp_path / "outside.robot").write_text("*** Keywords ***\nLogin\n    Log    Other\n")
@@ -56,6 +58,12 @@ def test_rank_filter_and_limit_are_applied_to_the_requested_workspace(api, tmp_p
         ("Login", "exact_name"), ("Login Again", "name"),
         ("Reset", "documentation"), ("Sign In", "documentation"),
     ]
+    monkeypatch.setenv("RF_RAG_SEARCH_TOP_K", "2")
+    data = api.get("/search", params=params).json()
+    assert data["limit"] == 2 and data["results"] == results[:2]
+    assert "max_distance" not in data["filters"]
+    assert api.get("/search", params={**params, "limit": 4}).json()["results"] == results
+    monkeypatch.delenv("RF_RAG_SEARCH_TOP_K")
     assert api.get("/search", params={**params, "limit": 1}).json()["results"] == results[:1]
     assert api.get("/search", params={**params, "doc_type": "testcase"}).json()["results"] == results[-1:]
     assert api.get("/search", params={**params, "doc_type": "keyword"}).json()["results"] == results[:3]

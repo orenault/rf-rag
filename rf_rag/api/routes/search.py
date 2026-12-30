@@ -14,12 +14,14 @@ router = APIRouter()
 @router.get("/search")
 def search(
     q: str = Query(..., description="Search query"),
-    limit: int = Query(5, ge=1, le=50),
+    limit: int | None = Query(None, ge=1, le=50, description="Override the server's result limit"),
     doc_type: str | None = Query(None, description="Filter by document type"),
     mode: Literal["semantic", "text"] = Query("semantic"),
     root: str | None = Query(None, description="Server workspace directory for text search"),
 ):
     """Search the semantic index or read names and documentation from a workspace."""
+    settings = Settings()
+    limit = settings.search_top_k if limit is None else limit
     filters = {"type": doc_type} if doc_type else {}
     if mode == "text":
         if not q.strip():
@@ -37,11 +39,12 @@ def search(
     if root is not None:
         raise HTTPException(status_code=422, detail="The root parameter requires mode=text.")
 
-    settings = Settings()
     status, hits = "disabled", []
     if settings.SEARCH_ENABLED:
         from rf_rag.rag.search import search_documents
 
+        if settings.search_max_distance is not None:
+            filters["max_distance"] = settings.search_max_distance
         try:
             status, hits = search_documents(settings, q, limit, doc_type)
         except RuntimeError as exc:

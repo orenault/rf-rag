@@ -26,7 +26,7 @@ def test_search_uses_the_configured_server_and_encodes_the_query(connection, mon
     assert result.output == "No matching documents.\n"
     connection.assert_called_once_with("127.0.0.1", 8001, timeout=15)
     connection.return_value.request.assert_called_once_with(
-        "GET", "/search?q=Cr%C3%A9er+%2B+A%26B&limit=5"
+        "GET", "/search?q=Cr%C3%A9er+%2B+A%26B"
     )
     connection.return_value.close.assert_called_once()
 
@@ -103,7 +103,7 @@ def test_text_mode_uses_server_workspace_and_reports_match_not_distance(connecti
     assert result.exit_code == 0
     assert result.output == "1. [keyword] KW1 (res) | match: documentation\n"
     connection.return_value.request.assert_called_once_with(
-        "GET", "/search?q=resource&limit=5&mode=text&root=C%3A%5Cdev%5Cmy+tests"
+        "GET", "/search?q=resource&mode=text&root=C%3A%5Cdev%5Cmy+tests"
     )
 
 

@@ -31,7 +31,8 @@ def index_workspace(
 
 
 def _query_hits(
-    collection: Collection, vectors: list[list[float]], limit: int, where: dict | None
+    collection: Collection, vectors: list[list[float]], limit: int, where: dict | None,
+    max_distance: float | None,
 ) -> list[dict]:
     results = collection.query(
         query_embeddings=vectors,
@@ -44,6 +45,8 @@ def _query_hits(
         results["ids"][0], results["documents"][0], results["metadatas"][0],
         results["distances"][0], strict=True,
     ):
+        if max_distance is not None and distance > max_distance:
+            continue
         public_metadata = dict(metadata)
         public_metadata.pop("_keyword_key", None)
         hits.append({
@@ -72,12 +75,13 @@ def search_documents(
         exact = _query_hits(
             collection, vectors, limit,
             {"$and": [{"type": "keyword"}, {"_keyword_key": name}]},
+            settings.search_max_distance,
         )
         if len(exact) == limit:
             return "ready", exact
 
     where = {"type": doc_type} if doc_type else None
-    semantic = _query_hits(collection, vectors, limit, where)
+    semantic = _query_hits(collection, vectors, limit, where, settings.search_max_distance)
     hits = {hit["id"]: hit for hit in exact}
     for hit in semantic:
         hits.setdefault(hit["id"], hit)

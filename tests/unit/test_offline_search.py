@@ -23,6 +23,8 @@ def api(monkeypatch, tmp_path):
         pytest.fail("Unexpected network access in the RAG pipeline")
 
     monkeypatch.setenv("RF_RAG_SEARCH_ENABLED", "true")
+    monkeypatch.delenv("RF_RAG_SEARCH_TOP_K", raising=False)
+    monkeypatch.delenv("RF_RAG_SEARCH_MAX_DISTANCE", raising=False)
     monkeypatch.setenv("RF_RAG_EMBEDDINGS_PROVIDER", "onnx")
     monkeypatch.setenv("RF_RAG_EMBEDDINGS_MODEL", str(tmp_path / "missing"))
     # Windows asyncio creates a loopback socket pair while starting the test client.
@@ -152,6 +154,27 @@ def test_real_model_offline(api, chroma, monkeypatch, tmp_path):
         assert result.json()["results"][0]["metadata"]["name"] == expected
 
 
+def test_server_search_defaults_and_explicit_limit(api, chroma, monkeypatch, tmp_path):
+    monkeypatch.setattr(search, "create_embedder", lambda settings: FixedVectors())
+    (tmp_path / "suite.robot").write_text(
+        "*** Keywords ***\nLogin\n    Log    A\nOther\n    Log    B\n"
+        "*** Test Cases ***\nOrder\n    Other\n", encoding="utf-8",
+    )
+    assert api.post("/index/local", json={"root": str(tmp_path)}).status_code == 200
+    monkeypatch.setenv("RF_RAG_SEARCH_TOP_K", "1")
+    params = {"q": "Login"}
+    data = api.get("/search", params=params).json()
+    assert data["limit"] == 1 and len(data["results"]) == 1
+    data = api.get("/search", params={**params, "limit": 3}).json()
+    assert data["limit"] == 3 and len(data["results"]) == 3
+
+    monkeypatch.setenv("RF_RAG_SEARCH_MAX_DISTANCE", "0")
+    data = api.get("/search", params={**params, "limit": 3}).json()
+    assert [hit["metadata"]["name"] for hit in data["results"]] == ["Login"]
+    data = api.get("/search", params={**params, "doc_type": "testcase"}).json()
+    assert data["status"] == "ready" and data["results"] == []
+
+
 def test_exact_keyword_wins_outside_semantic_top_one(api, chroma, monkeypatch, tmp_path):
     class MisleadingVectors(Embedder):
         def embed(self, texts):
@@ -173,6 +196,14 @@ def test_exact_keyword_wins_outside_semantic_top_one(api, chroma, monkeypatch, t
     assert set(hit) == {"id", "content", "score", "metadata"}
     assert "_keyword_key" not in hit["metadata"]
     assert api.get("/search", params={"q": "KW2", "limit": 1}).json()["results"][0]["id"] == hit["id"]
+    monkeypatch.setenv("RF_RAG_SEARCH_MAX_DISTANCE", "2")
+    assert api.get("/search", params=params).json()["results"] == [hit]
+    monkeypatch.setenv("RF_RAG_SEARCH_MAX_DISTANCE", "0")
+    filtered = api.get("/search", params=params).json()
+    assert filtered["filters"] == {"type": "keyword", "max_distance": 0.0}
+    assert [r["metadata"]["name"] for r in filtered["results"]] == ["KW1"]
+    monkeypatch.delenv("RF_RAG_SEARCH_MAX_DISTANCE")
+
     params["doc_type"] = "testcase"
     [case] = api.get("/search", params=params).json()["results"]
     assert case["metadata"]["type"] == "testcase"

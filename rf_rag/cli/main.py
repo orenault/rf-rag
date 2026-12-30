@@ -26,7 +26,7 @@ def cli(ctx):
     "--port", type=click.IntRange(1, 65535),
     help="Server port (defaults to RF_RAG_API_PORT or 8000).",
 )
-@click.option("--limit", type=click.IntRange(1, 50), default=5, show_default=True)
+@click.option("--limit", type=click.IntRange(1, 50), help="Override the server's result limit (1-50).")
 @click.option("--doc-type", type=click.Choice(["keyword", "testcase"]), help="Filter by document type.")
 @click.option("--mode", type=click.Choice(["semantic", "text"]), default="semantic", show_default=True)
 @click.option("--root", help="Server workspace directory for text search (default: server working directory).")

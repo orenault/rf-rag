@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Literal
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import tomllib  # Python 3.11+ only
 
@@ -22,6 +23,8 @@ class Settings(BaseSettings):
     version: str = "0.3.0"
 
     SEARCH_ENABLED: bool = False
+    search_top_k: int = Field(default=5, ge=1, le=50)
+    search_max_distance: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     embeddings_provider: Literal["onnx", "sentence"] = "onnx"
     embeddings_model: Path = (
         Path.home() / ".cache" / "chroma" / "onnx_models" / "all-MiniLM-L6-v2" / "onnx"

@@ -38,7 +38,7 @@ def _fetch_results(port: int, params: dict) -> dict:
 
 
 def search_command(
-    query: str, *, port: int | None = None, limit: int = 5, doc_type: str | None = None,
+    query: str, *, port: int | None = None, limit: int | None = None, doc_type: str | None = None,
     mode: str = "semantic", root: str | None = None,
 ) -> None:
     query = query.strip()
@@ -48,7 +48,9 @@ def search_command(
     if root is not None and mode != "text":
         raise click.UsageError("--root requires --mode text.")
 
-    params = {"q": query, "limit": limit}
+    params = {"q": query}
+    if limit is not None:
+        params["limit"] = limit
     if doc_type:
         params["doc_type"] = doc_type
     if mode == "text":

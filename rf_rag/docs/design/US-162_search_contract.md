@@ -3,12 +3,19 @@
 Objectif:
 Stabiliser le format de réponse pour rf-mcp.
 
+Le champ `limit` indique la limite effective. Si la requête ne la précise pas,
+le serveur utilise `RF_RAG_SEARCH_TOP_K` (5 par défaut) dans les deux modes.
+
 ## Recherche sémantique (par défaut ou mode=semantic)
 
 Pour une recherche de keywords ou une recherche sans filtre, les noms de
 keywords exacts (casse, espaces et underscores ignorés) sont prioritaires,
 même avec `limit=1`. Les autres résultats suivent l'ordre de proximité
 vectorielle. Dans ce mode, une recherche de tests reste exclusivement vectorielle.
+
+Si `RF_RAG_SEARCH_MAX_DISTANCE` est configuré, `filters.max_distance` indique
+le seuil inclusif utilisé par la recherche activée. La priorité des noms
+exacts ne s'applique qu'aux résultats respectant ce seuil.
 
 Le champ `score` est toujours la distance Chroma, sans bonus. Il peut donc
 augmenter ou diminuer entre le groupe des noms exacts et les autres résultats.
@@ -30,4 +37,4 @@ correspond à la requête.
 Une requête textuelle vide, un mode inconnu, un type de document invalide
 en mode texte ou root avec le mode sémantique donnent HTTP 422. Un répertoire
 invalide en mode texte donne HTTP 400. Les requêtes historiques sans mode
-conservent exactement le format et les statuts précédents.
+conservent le format et les statuts précédents avec la configuration par défaut.
