@@ -7,6 +7,7 @@ from typing import Iterable
 
 from chromadb.api import ClientAPI
 
+from rf_rag.core.keyword_names import keyword_key
 from rf_rag.index.documents import KeywordDocument, TestCaseDocument
 
 
@@ -31,6 +32,8 @@ def index_documents_with_embeddings(
         source = str(doc.source) if doc.source else ""
         metadata = {k: v for k, v in (doc.metadata or {}).items() if v is not None}
         metadata.update(type=kind, name=name, source=source)
+        if kind == "keyword" and name:
+            metadata["_keyword_key"] = keyword_key(name)
         if workspace is not None:
             metadata["workspace"] = str(workspace)
         identity = [str(workspace), kind, source, metadata.get("parent"), name]

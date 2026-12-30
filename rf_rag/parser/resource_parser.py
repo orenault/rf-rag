@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import List, Dict, Optional
 import re
 
+from .keyword_body import read_keyword_row
+
 
 # -----------------------------------------------------------------------------  
 # Data models
@@ -15,6 +17,7 @@ class ResourceKeyword:
     name: str
     lineno: int
     documentation: Optional[str] = None
+    calls: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -95,12 +98,13 @@ def parse_resource_file(path: Path) -> ResourceFile:
     current_section: Optional[str] = None
     keyword_indent: Optional[int] = None
     current_keyword: Optional[ResourceKeyword] = None
+    keyword_documentation = False
 
     for idx, raw_line in enumerate(lines, start=1):
 
         # --- detect section header --------------------------------------------------
         maybe = _detect_section(raw_line)
-        if maybe is not None:
+        if SECTION_RE.match(raw_line.strip()):
             current_section = maybe
             keyword_indent = None
             current_keyword = None
@@ -154,21 +158,15 @@ def parse_resource_file(path: Path) -> ResourceFile:
             # Nouvelle définition de keyword (ligne alignée sur le header)
             if indent == keyword_indent and not first.startswith("#"):
                 current_keyword = ResourceKeyword(name=first, lineno=idx)
+                keyword_documentation = False
                 rf.keywords.append(current_keyword)
                 continue
 
             # Corps du keyword : lignes plus indentées
             if indent > keyword_indent and current_keyword is not None:
-                # Doc = [Documentation] + éventuelles lignes "..."
-                if first == "[Documentation]":
-                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    if current_keyword.documentation:
-                        current_keyword.documentation += "\n" + doc_text
-                    else:
-                        current_keyword.documentation = doc_text
-                elif first == "..." and current_keyword.documentation:
-                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    current_keyword.documentation += "\n" + cont
+                keyword_documentation = read_keyword_row(
+                    current_keyword, cells, keyword_documentation
+                )
 
             continue
 

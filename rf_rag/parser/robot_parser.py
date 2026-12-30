@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 import re
 
+from .keyword_body import read_keyword_row
+
 
 # -----------------------------
 # Data models
@@ -16,6 +18,7 @@ class RobotKeyword:
     name: str
     lineno: int
     documentation: Optional[str] = None
+    calls: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -122,11 +125,12 @@ def parse_robot_file(path: Path) -> RobotSuite:
 
     current_testcase: Optional[RobotTestCase] = None
     current_keyword: Optional[RobotKeyword] = None
+    keyword_documentation = False
 
     for idx, raw_line in enumerate(lines, start=1):
         # Changement de section éventuel
         maybe_section = _detect_section(raw_line)
-        if maybe_section is not None:
+        if SECTION_RE.match(raw_line.strip()):
             current_section = maybe_section
             section_indent = _leading_spaces(raw_line)
             # On reset le contexte de test/keyword courant
@@ -199,19 +203,12 @@ def parse_robot_file(path: Path) -> RobotSuite:
             if indent == keyword_indent:
                 # Nouvelle définition de keyword
                 current_keyword = RobotKeyword(name=first, lineno=idx)
+                keyword_documentation = False
                 suite.keywords.append(current_keyword)
             elif indent > keyword_indent and current_keyword is not None:
-                # Corps du keyword → doc uniquement sur [Documentation] + "..."
-                if first == "[Documentation]":
-                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    if current_keyword.documentation:
-                        current_keyword.documentation += "\n" + doc_text
-                    else:
-                        current_keyword.documentation = doc_text
-                elif first == "..." and current_keyword.documentation:
-                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    current_keyword.documentation += "\n" + cont
-                # Autres lignes (Log, etc.) → ignorées pour la doc
+                keyword_documentation = read_keyword_row(
+                    current_keyword, cells, keyword_documentation
+                )
 
         else:
             # Section inconnue ou non gérée

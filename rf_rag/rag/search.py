@@ -1,8 +1,10 @@
 from pathlib import Path
 
+from chromadb import Collection
 from chromadb.errors import NotFoundError
 
 from rf_rag.config.settings import Settings
+from rf_rag.core.keyword_names import keyword_key
 from rf_rag.embeddings.factory import create_embedder
 from rf_rag.embeddings.pipeline import KeywordEmbeddingPipeline
 from rf_rag.embeddings.testcase_pipeline import TestCaseEmbeddingPipeline
@@ -28,6 +30,28 @@ def index_workspace(
     index_documents_with_embeddings(get_chroma_client(), documents, COLLECTION_NAME, workspace=workspace)
 
 
+def _query_hits(
+    collection: Collection, vectors: list[list[float]], limit: int, where: dict | None
+) -> list[dict]:
+    results = collection.query(
+        query_embeddings=vectors,
+        n_results=limit,
+        where=where,
+        include=["documents", "metadatas", "distances"],
+    )
+    hits = []
+    for doc_id, content, metadata, distance in zip(
+        results["ids"][0], results["documents"][0], results["metadatas"][0],
+        results["distances"][0], strict=True,
+    ):
+        public_metadata = dict(metadata)
+        public_metadata.pop("_keyword_key", None)
+        hits.append({
+            "id": doc_id, "content": content, "metadata": public_metadata, "score": distance,
+        })
+    return hits
+
+
 def search_documents(
     settings: Settings, query: str, limit: int, doc_type: str | None
 ) -> tuple[str, list[dict]]:
@@ -41,17 +65,20 @@ def search_documents(
         return "not_indexed", []
 
     vectors = create_embedder(settings).embed([query])
-    results = collection.query(
-        query_embeddings=vectors,
-        n_results=limit,
-        where={"type": doc_type} if doc_type else None,
-        include=["documents", "metadatas", "distances"],
-    )
-    hits = [
-        {"id": doc_id, "content": content, "metadata": metadata, "score": distance}
-        for doc_id, content, metadata, distance in zip(
-            results["ids"][0], results["documents"][0], results["metadatas"][0],
-            results["distances"][0], strict=True,
+    # Prioritize exact names before applying the limit, even outside the semantic top K.
+    exact = []
+    name = keyword_key(query)
+    if name and doc_type in (None, "keyword"):
+        exact = _query_hits(
+            collection, vectors, limit,
+            {"$and": [{"type": "keyword"}, {"_keyword_key": name}]},
         )
-    ]
-    return "ready", hits
+        if len(exact) == limit:
+            return "ready", exact
+
+    where = {"type": doc_type} if doc_type else None
+    semantic = _query_hits(collection, vectors, limit, where)
+    hits = {hit["id"]: hit for hit in exact}
+    for hit in semantic:
+        hits.setdefault(hit["id"], hit)
+    return "ready", list(hits.values())[:limit]

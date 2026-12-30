@@ -35,6 +35,7 @@ def _build_from_robot_suite(suite: RobotSuite, meta: WorkspaceMetadata) -> None:
                 source=suite.path,
                 lineno=getattr(kw, "lineno", None),
                 documentation=getattr(kw, "documentation", None),
+                calls=list(kw.calls),
             )
         )
 
@@ -53,6 +54,7 @@ def _build_from_resource_file(res: ResourceFile, meta: WorkspaceMetadata) -> Non
                 source=res.path,
                 lineno=getattr(kw, "lineno", None),
                 documentation=getattr(kw, "documentation", None),
+                calls=list(kw.calls),
             )
         )
 

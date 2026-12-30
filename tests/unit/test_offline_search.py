@@ -150,3 +150,59 @@ def test_real_model_offline(api, chroma, monkeypatch, tmp_path):
         result = api.get("/search", params={"q": query, "doc_type": "keyword", "limit": 1})
         assert result.status_code == 200
         assert result.json()["results"][0]["metadata"]["name"] == expected
+
+
+def test_exact_keyword_wins_outside_semantic_top_one(api, chroma, monkeypatch, tmp_path):
+    class MisleadingVectors(Embedder):
+        def embed(self, texts):
+            # The exact keyword deliberately has a worse semantic distance than KW1.
+            return [[0.0, 1.0] if "Keyword: KW2" in text else [1.0, 0.0] for text in texts]
+
+    monkeypatch.setattr(search, "create_embedder", lambda settings: MisleadingVectors())
+    (tmp_path / "suite.robot").write_text(
+        "*** Keywords ***\nKW1\n    Log    A\nKW2\n    Log    B\n"
+        "*** Test Cases ***\nKW2\n    KW1\n", encoding="utf-8",
+    )
+    assert api.post("/index/local", json={"root": str(tmp_path)}).status_code == 200
+    params = {"q": "KW2", "doc_type": "keyword", "limit": 1}
+    response = api.get("/search", params=params)
+    assert response.status_code == 200
+    [hit] = response.json()["results"]
+    assert hit["metadata"]["name"] == "KW2"
+    assert hit["score"] == 2.0
+    assert set(hit) == {"id", "content", "score", "metadata"}
+    assert "_keyword_key" not in hit["metadata"]
+    assert api.get("/search", params={"q": "KW2", "limit": 1}).json()["results"][0]["id"] == hit["id"]
+    params["doc_type"] = "testcase"
+    [case] = api.get("/search", params=params).json()["results"]
+    assert case["metadata"]["type"] == "testcase"
+
+
+def test_exact_name_normalization_and_semantic_fill_without_duplicates(
+    api, chroma, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(search, "create_embedder", lambda settings: FixedVectors())
+    (tmp_path / "suite.robot").write_text(
+        "*** Keywords ***\nOpen Session\n    Log    A\nLogin\n    Log    B\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "resource.resource").write_text(
+        "*** Keywords ***\nopen_session\n    Log    C\n", encoding="utf-8",
+    )
+    assert api.post("/index/local", json={"root": str(tmp_path)}).status_code == 200
+    response = api.get("/search", params={"q": "OPEN_session", "doc_type": "keyword", "limit": 3})
+    hits = response.json()["results"]
+    assert {h["metadata"]["name"] for h in hits[:2]} == {"Open Session", "open_session"}
+    assert hits[2]["metadata"]["name"] == "Login"
+    assert len({h["id"] for h in hits}) == 3
+
+
+@pytest.mark.skipif(not os.getenv("RF_RAG_TEST_MODEL"), reason="Local MiniLM not supplied")
+def test_real_model_keeps_exact_and_semantic_search_distinct(api, chroma, monkeypatch):
+    monkeypatch.setenv("RF_RAG_EMBEDDINGS_MODEL", os.environ["RF_RAG_TEST_MODEL"])
+    workspace = Path(__file__).resolve().parents[1] / "functionnal" / "data" / "index_local" / "workspace"
+    assert api.post("/index/local", json={"root": str(workspace)}).status_code == 200
+    for query, expected in [("KW2", "KW2"), ("Keyword from resource", "KW1")]:
+        response = api.get("/search", params={"q": query, "doc_type": "keyword", "limit": 1})
+        assert response.status_code == 200
+        assert [hit["metadata"]["name"] for hit in response.json()["results"]] == [expected]

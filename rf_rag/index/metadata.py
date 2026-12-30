@@ -4,6 +4,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Literal
 
+from rf_rag.core.dependency_graph import DependencyGraph
+from .dependency_graph_builder import build_dependency_graph
+
 
 KeywordKind = Literal["robot", "resource", "python"]
 
@@ -33,6 +36,7 @@ class KeywordMeta:
     source: Path
     lineno: Optional[int] = None
     documentation: Optional[str] = None
+    calls: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -54,6 +58,11 @@ class WorkspaceMetadata:
 
     keywords: List[KeywordMeta] = field(default_factory=list)
     tests: List[TestCaseMeta] = field(default_factory=list)
+
+    @property
+    def dependency_graph(self) -> DependencyGraph:
+        """Build a graph from the current metadata without rescanning the workspace."""
+        return build_dependency_graph(self)
 
     def add_keyword(self, kw: KeywordMeta) -> None:
         self.keywords.append(kw)
