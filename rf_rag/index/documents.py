@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import List, Optional, Any, Dict
@@ -42,6 +44,21 @@ class TestCaseDocument:
 
     def with_embedding(self, vector: list[float]) -> "TestCaseDocument":
         return replace(self, embedding=vector)
+
+
+def document_record(
+    doc: KeywordDocument | TestCaseDocument, workspace: Path | None
+) -> tuple[str, dict]:
+    """Build the same public identity and metadata for both search modes."""
+    kind = "keyword" if isinstance(doc, KeywordDocument) else "testcase"
+    name = doc.name or getattr(doc, "id", None)
+    source = str(doc.source) if doc.source else ""
+    metadata = {k: v for k, v in (doc.metadata or {}).items() if v is not None}
+    metadata.update(type=kind, name=name, source=source)
+    if workspace is not None:
+        metadata["workspace"] = str(workspace)
+    identity = [str(workspace), kind, source, metadata.get("parent"), name]
+    return hashlib.sha256(json.dumps(identity).encode()).hexdigest(), metadata
 
 
 # ======================================================================

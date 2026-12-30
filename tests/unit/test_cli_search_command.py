@@ -86,3 +86,35 @@ def test_connection_error_identifies_the_server(connection):
     assert result.exit_code == 1
     assert "127.0.0.1:8001" in result.stderr
     connection.return_value.close.assert_called_once()
+
+
+def test_text_mode_uses_server_workspace_and_reports_match_not_distance(connection):
+    response = connection.return_value.getresponse.return_value
+    response.read.return_value = json.dumps({
+        "status": "ready", "mode": "text",
+        "results": [{
+            "id": "id", "match": "documentation",
+            "metadata": {"name": "KW1", "type": "keyword", "parent": "res"},
+        }],
+    }).encode()
+    result = CliRunner().invoke(
+        cli, ["search", "resource", "--mode", "text", "--root", r"C:\dev\my tests"]
+    )
+    assert result.exit_code == 0
+    assert result.output == "1. [keyword] KW1 (res) | match: documentation\n"
+    connection.return_value.request.assert_called_once_with(
+        "GET", "/search?q=resource&limit=5&mode=text&root=C%3A%5Cdev%5Cmy+tests"
+    )
+
+
+def test_root_without_text_mode_fails_before_connecting(connection):
+    result = CliRunner().invoke(cli, ["search", "KW2", "--root", "."])
+    assert result.exit_code == 2
+    assert "--root requires --mode text" in result.stderr
+    connection.assert_not_called()
+
+
+def test_text_mode_does_not_accept_a_semantic_response(connection):
+    result = CliRunner().invoke(cli, ["search", "KW2", "--mode", "text"])
+    assert result.exit_code == 1
+    assert "Invalid search response" in result.stderr

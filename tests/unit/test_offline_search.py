@@ -206,3 +206,22 @@ def test_real_model_keeps_exact_and_semantic_search_distinct(api, chroma, monkey
         response = api.get("/search", params={"q": query, "doc_type": "keyword", "limit": 1})
         assert response.status_code == 200
         assert [hit["metadata"]["name"] for hit in response.json()["results"]] == [expected]
+
+
+def test_text_and_vector_search_share_document_identity(api, chroma, tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "create_embedder", lambda settings: FixedVectors())
+    (tmp_path / "suite.robot").write_text(
+        "*** Keywords ***\nLogin\n    Log    Hello\n*** Test Cases ***\nOrder\n    Login\n",
+        encoding="utf-8",
+    )
+    assert api.post("/index/local", json={"root": str(tmp_path)}).status_code == 200
+    for doc_type, query in [("keyword", "Login"), ("testcase", "Order")]:
+        params = {"q": query, "doc_type": doc_type}
+        [semantic] = api.get("/search", params=params).json()["results"]
+        [text] = api.get(
+            "/search", params={**params, "root": str(tmp_path), "mode": "text"}
+        ).json()["results"]
+        assert {k: semantic[k] for k in ("id", "metadata", "content")} == {
+            k: text[k] for k in ("id", "metadata", "content")
+        }
+        assert "score" in semantic and "score" not in text

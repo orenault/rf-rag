@@ -20,7 +20,7 @@ def cli(ctx):
         click.echo(BANNER)
 
 
-@cli.command("search", help="Search the workspace indexed by the running RF-RAG server.")
+@cli.command("search", help="Search keywords and test cases on the RF-RAG server.")
 @click.argument("query")
 @click.option(
     "--port", type=click.IntRange(1, 65535),
@@ -28,8 +28,10 @@ def cli(ctx):
 )
 @click.option("--limit", type=click.IntRange(1, 50), default=5, show_default=True)
 @click.option("--doc-type", type=click.Choice(["keyword", "testcase"]), help="Filter by document type.")
-def search_cmd(query, port, limit, doc_type):
-    search_command(query, port=port, limit=limit, doc_type=doc_type)
+@click.option("--mode", type=click.Choice(["semantic", "text"]), default="semantic", show_default=True)
+@click.option("--root", help="Server workspace directory for text search (default: server working directory).")
+def search_cmd(query, port, limit, doc_type, mode, root):
+    search_command(query, port=port, limit=limit, doc_type=doc_type, mode=mode, root=root)
 
 
 # -----------------------------------------

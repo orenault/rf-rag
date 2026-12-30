@@ -8,6 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Query
 
 from rf_rag.index.metadata_builder import build_workspace_metadata
+from rf_rag.index.text_search import matches_text
 from rf_rag.index.metadata import WorkspaceMetadata, TestCaseMeta
 
 router = APIRouter(prefix="/tests", tags=["tests"])
@@ -16,14 +17,6 @@ router = APIRouter(prefix="/tests", tags=["tests"])
 def _load_workspace(root: Path | None = None) -> WorkspaceMetadata:
     base = root or Path(".")
     return build_workspace_metadata(base)
-
-
-def _matches_query(text: Optional[str], query: str) -> bool:
-    if not query:
-        return True
-    if not text:
-        return False
-    return query.lower() in text.lower()
 
 
 @router.get("", summary="Lister les cas de tests Robot Framework")
@@ -67,8 +60,8 @@ def list_testcases(
         tests = [
             tc
             for tc in tests
-            if _matches_query(tc.name, query)
-            or _matches_query(tc.documentation, query)
+            if matches_text(tc.name, query)
+            or matches_text(tc.documentation, query)
         ]
 
     slice_ = tests[offset : offset + limit]

@@ -6,6 +6,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Query
 
 from rf_rag.index.metadata_builder import build_workspace_metadata
+from rf_rag.index.text_search import matches_text
 from rf_rag.index.metadata import WorkspaceMetadata, KeywordMeta
 
 router = APIRouter(prefix="/keywords", tags=["keywords"])
@@ -20,14 +21,6 @@ def _load_workspace(root: Path | None = None) -> WorkspaceMetadata:
     """
     base = root or Path(".")
     return build_workspace_metadata(base)
-
-
-def _matches_query(text: Optional[str], query: str) -> bool:
-    if not query:
-        return True
-    if not text:
-        return False
-    return query.lower() in text.lower()
 
 
 def _serialize_keyword(kw: KeywordMeta) -> dict:
@@ -105,8 +98,8 @@ def list_keywords(
         items = [
             kw
             for kw in items
-            if _matches_query(kw.name, query)
-            or _matches_query(kw.documentation, query)
+            if matches_text(kw.name, query)
+            or matches_text(kw.documentation, query)
         ]
 
     # Pagination

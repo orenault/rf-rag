@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 from typing import Iterable
 
 from chromadb.api import ClientAPI
 
 from rf_rag.core.keyword_names import keyword_key
-from rf_rag.index.documents import KeywordDocument, TestCaseDocument
+from rf_rag.index.documents import KeywordDocument, TestCaseDocument, document_record
 
 
 def index_documents_with_embeddings(
@@ -27,17 +25,10 @@ def index_documents_with_embeddings(
     for doc in documents:
         if not doc.embedding:
             raise ValueError("A non-empty embedding is required for every document.")
-        kind = "keyword" if isinstance(doc, KeywordDocument) else "testcase"
-        name = doc.name or getattr(doc, "id", None)
-        source = str(doc.source) if doc.source else ""
-        metadata = {k: v for k, v in (doc.metadata or {}).items() if v is not None}
-        metadata.update(type=kind, name=name, source=source)
-        if kind == "keyword" and name:
-            metadata["_keyword_key"] = keyword_key(name)
-        if workspace is not None:
-            metadata["workspace"] = str(workspace)
-        identity = [str(workspace), kind, source, metadata.get("parent"), name]
-        ids.append(hashlib.sha256(json.dumps(identity).encode()).hexdigest())
+        doc_id, metadata = document_record(doc, workspace)
+        if metadata["type"] == "keyword" and metadata["name"]:
+            metadata["_keyword_key"] = keyword_key(metadata["name"])
+        ids.append(doc_id)
         contents.append(doc.content)
         metadatas.append(metadata)
         embeddings.append(doc.embedding)
