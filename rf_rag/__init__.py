@@ -4,7 +4,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import tomllib
 
-__all__ = ["__version__"]
+__all__ = ["__version__", "open_workspace"]
 
 
 def _project_version() -> str:
@@ -21,3 +21,12 @@ def _project_version() -> str:
 
 
 __version__ = _project_version()
+
+
+def open_workspace(root=".", *, config=None, demo=False, versions=None, plugins=False):
+    """Open a local RF workspace without starting a server."""
+    from rf_rag.analysis.explorer import Explorer
+    from rf_rag.analysis.workspace import workspace
+    from rf_rag.config.settings import Settings
+
+    return Explorer(workspace(root, config or Settings(), demo=demo, versions=versions, plugins=plugins))

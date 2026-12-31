@@ -1,0 +1,28 @@
+name: RF-RAG checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --group acceptance
+      - run: uv run --offline --frozen --no-sync pytest -q -rs --pythonwarnings=error --tb=short
+      - run: uv run --offline --frozen --no-sync python tests/acceptance/run.py
+      - run: uv run --offline --frozen --no-sync rf-rag doctor --demo --json
+      - run: uv build --wheel

@@ -63,6 +63,19 @@ class RFRagLibrary:
         """Return the keyword name and its direct, deduplicated calls."""
         return self._request("/context/keyword", name=name, root=root)
 
+    def get_full_context(self, name: str, root: str = ".", source: str | None = None,
+                         version: str | None = None) -> dict:
+        """Resolve a single definition and return its calls, usages and affected tests."""
+        return self._request("/context/full", name=name, root=root, source=source, version=version)
+
+    def analyze_workspace(self, root: str = ".") -> dict:
+        """Return the static graph and local Gherkin inventory."""
+        return self._request("/analysis/graph", root=root)
+
+    def compare_library_versions(self, library: str, old: str, new: str, root: str = ".") -> dict:
+        """Compare two imported versions and trace affected tests."""
+        return self._request("/analysis/impact", library=library, old=old, new=new, root=root)
+
     def get_index_statistics(self) -> dict:
         """Return catalogue counts and the state of the optional vector index."""
         return self._request("/stats", index=True)

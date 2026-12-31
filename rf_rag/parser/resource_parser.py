@@ -4,8 +4,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Dict, Optional
 import re
+from itertools import takewhile
 
-from .keyword_body import read_keyword_row
+from .keyword_body import Call, Import, read_keyword_row, record_import
+from .locales import syntax
 
 
 # -----------------------------------------------------------------------------  
@@ -18,6 +20,9 @@ class ResourceKeyword:
     lineno: int
     documentation: Optional[str] = None
     calls: list[str] = field(default_factory=list)
+    steps: list[Call] = field(default_factory=list)
+    arguments: list[str] = field(default_factory=list)
+    continuation: str = field(default="", repr=False)
 
 
 @dataclass
@@ -27,6 +32,7 @@ class ResourceFile:
     keywords: List[ResourceKeyword] = field(default_factory=list)
     settings: Dict[str, List[str]] = field(default_factory=dict)
     resources: List[str] = field(default_factory=list)
+    imports: list[Import] = field(default_factory=list)
     libraries: List[str] = field(default_factory=list)
 
 
@@ -90,8 +96,9 @@ def parse_resource_file(path: Path) -> ResourceFile:
     if not path.exists():
         raise FileNotFoundError(path)
 
-    text = path.read_text(encoding="utf-8", errors="ignore")
+    text = path.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
+    translations = syntax(lines)
 
     rf = ResourceFile(path=path, name=path.stem)
 
@@ -105,6 +112,9 @@ def parse_resource_file(path: Path) -> ResourceFile:
         # --- detect section header --------------------------------------------------
         maybe = _detect_section(raw_line)
         if SECTION_RE.match(raw_line.strip()):
+            section = SECTION_RE.match(raw_line.strip()).group(1).casefold()
+            if section in translations:
+                maybe = _detect_section("*** " + translations[section] + " ***")
             current_section = maybe
             keyword_indent = None
             current_keyword = None
@@ -120,6 +130,11 @@ def parse_resource_file(path: Path) -> ResourceFile:
         if not cells:
             continue
 
+        cells = list(takewhile(lambda cell: not cell.startswith("#"), cells))
+        if not cells:
+            continue
+        if current_section == "settings" or cells[0].startswith("["):
+            cells[0] = translations.get(cells[0].casefold(), cells[0])
         first = cells[0]
         indent = _leading_spaces(raw_line)
 
@@ -127,6 +142,7 @@ def parse_resource_file(path: Path) -> ResourceFile:
         # SETTINGS
         # -------------------------------------------------------------------------
         if current_section == "settings":
+            record_import(rf, cells, idx)
             key = first
             value = " ".join(cells[1:]) if len(cells) > 1 else ""
 
@@ -165,7 +181,7 @@ def parse_resource_file(path: Path) -> ResourceFile:
             # Corps du keyword : lignes plus indentées
             if indent > keyword_indent and current_keyword is not None:
                 keyword_documentation = read_keyword_row(
-                    current_keyword, cells, keyword_documentation
+                    current_keyword, cells, keyword_documentation, idx
                 )
 
             continue

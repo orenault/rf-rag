@@ -1,11 +1,19 @@
 import click
 import uvicorn
+import sys
+import json
 
 try:
     from rf_rag.config.settings import settings
 except (ValueError, OSError, RuntimeError) as exc:
+    if sys.argv[1:2] == ["doctor"] and "--json" in sys.argv:
+        click.echo(json.dumps({"checks": [{"check": "configuration", "status": "error",
+                                           "detail": str(exc)}]}))
+        raise SystemExit(1) from exc
     raise SystemExit(f"RF-RAG configuration error: {exc}") from exc
 
+from rf_rag.cli.browser import browse
+from rf_rag.cli.commands.analysis import catalog, doctor, web
 from rf_rag.cli.commands.config import config_command
 from rf_rag.cli.commands.index import index_command
 from rf_rag.cli.commands.search import search_command
@@ -26,11 +34,16 @@ BANNER = f"""
 @click.pass_context
 def cli(ctx):
     """Main CLI entrypoint."""
-    if ctx.invoked_subcommand not in ("search", "menu", "stats", "index", "config"):
+    if ctx.invoked_subcommand not in ("search", "menu", "stats", "index", "config", "catalog",
+                                     "doctor", "web", "browse"):
         click.echo(BANNER)
 
 
 cli.add_command(prepare_model)
+cli.add_command(catalog)
+cli.add_command(doctor)
+cli.add_command(web)
+cli.add_command(browse)
 
 
 @cli.command("search", help="Search keywords and test cases on the RF-RAG server.")
@@ -43,8 +56,10 @@ cli.add_command(prepare_model)
 @click.option("--doc-type", type=click.Choice(["keyword", "testcase"]), help="Filter by document type.")
 @click.option("--mode", type=click.Choice(["semantic", "text"]), default="semantic", show_default=True)
 @click.option("--root", help="Server workspace directory for text search (default: server working directory).")
-def search_cmd(query, port, limit, doc_type, mode, root):
-    search_command(query, port=port, limit=limit, doc_type=doc_type, mode=mode, root=root)
+@click.option("--catalog", "include_catalog", is_flag=True, help="Include library snapshots in text mode.")
+def search_cmd(query, port, limit, doc_type, mode, root, include_catalog):
+    search_command(query, port=port, limit=limit, doc_type=doc_type, mode=mode, root=root,
+                   include_catalog=include_catalog)
 
 
 # -----------------------------------------

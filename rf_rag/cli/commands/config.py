@@ -13,6 +13,7 @@ def config_command(*, port=None, output=None):
         "API": f"{settings.api_host}:{port or settings.api_port}",
         tr("language"): language_code(),
         "Chroma": settings.chroma_persist_dir or tr("memory"),
+        "Catalog": settings.catalog_dir,
         tr("semantic"): tr("enabled" if settings.SEARCH_ENABLED else "disabled"),
         tr("limit"): settings.search_top_k,
         tr("threshold"): (settings.search_max_distance

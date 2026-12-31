@@ -18,6 +18,7 @@ def search(
     doc_type: str | None = Query(None, description="Filter by document type"),
     mode: Literal["semantic", "text"] = Query("semantic"),
     root: str | None = Query(None, description="Server workspace directory for text search"),
+    include_catalog: bool = False,
 ):
     """Search the semantic index or read names and documentation from a workspace."""
     settings = Settings()
@@ -32,10 +33,20 @@ def search(
         if (root is not None and not root.strip()) or not workspace.is_dir():
             raise HTTPException(status_code=400, detail="Workspace root must be a directory.")
         filters["root"] = str(workspace)
+        catalogs = None
+        if include_catalog:
+            from rf_rag.analysis.catalog import load
+            try:
+                catalogs = load(settings.catalog_dir)
+            except (OSError, ValueError) as exc:
+                raise HTTPException(422, str(exc)) from exc
+            filters["include_catalog"] = True
         return {
             "query": q, "limit": limit, "filters": filters, "mode": "text", "status": "ready",
-            "results": search_text(workspace, q.strip(), limit, doc_type),
+            "results": search_text(workspace, q.strip(), limit, doc_type, catalogs=catalogs),
         }
+    if include_catalog:
+        raise HTTPException(422, "The include_catalog parameter requires mode=text.")
     if root is not None:
         raise HTTPException(status_code=422, detail="The root parameter requires mode=text.")
 

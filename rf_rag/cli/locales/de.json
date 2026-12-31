@@ -57,5 +57,15 @@
   "libraries": "Bibliotheken",
   "indexed": "Dokumente",
   "semantic_off": "Semantik aus",
-  "semantic_mode": "Semantisch"
+  "semantic_mode": "Semantisch",
+  "kind_all": "Alle Definitionen",
+  "kind_local": "Lokale Keywords",
+  "kind_library": "Katalog",
+  "kind_testcase": "Tests",
+  "all_libraries": "Alle Bibliotheken",
+  "calls": "Aufrufe",
+  "uses": "Verwendungen",
+  "affected": "Betroffene Tests",
+  "browse_keys": "Tippen zum Filtern · ↑↓ / Klick · Eingabe: öffnen · Bild↑↓: Seiten · F2: Typ · F3: Bibliothek · Esc: Ende",
+  "detail_keys": "↑↓ / Bild↑↓: scrollen · Esc: zurück zu den Ergebnissen"
 }

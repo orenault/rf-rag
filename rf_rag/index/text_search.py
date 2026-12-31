@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from rf_rag.analysis.catalog import Catalog
 from rf_rag.core.keyword_names import keyword_key
 from rf_rag.index.documents import build_keyword_documents, build_testcase_documents, document_record
 from rf_rag.index.metadata_builder import build_workspace_metadata
@@ -10,7 +11,8 @@ def matches_text(text: str | None, query: str) -> bool:
     return not query or bool(text and query.casefold() in text.casefold())
 
 
-def search_text(root: Path, query: str, limit: int, doc_type: str | None) -> list[dict]:
+def search_text(root: Path, query: str, limit: int, doc_type: str | None, *,
+                catalogs: list[Catalog] | None = None) -> list[dict]:
     """Read the selected workspace without opening Chroma or loading a model."""
     workspace = build_workspace_metadata(root)
     documents = []
@@ -36,6 +38,27 @@ def search_text(root: Path, query: str, limit: int, doc_type: str | None) -> lis
         matches[match].append({
             "id": doc_id, "metadata": metadata, "content": doc.content, "match": match,
         })
+
+    if catalogs and doc_type in (None, "keyword"):
+        from rf_rag.analysis.graph import catalog_id
+
+        for lib in catalogs:
+            for kw in lib.keywords:
+                labels = [kw.name, *(tr.name for tr in kw.translations)]
+                docs = [kw.doc, *(tr.doc for tr in kw.translations)]
+                if key and any(key == keyword_key(label) for label in labels):
+                    match = "exact_name"
+                elif key and any(key in keyword_key(label) for label in labels):
+                    match = "name"
+                elif any(matches_text(doc, query) for doc in docs):
+                    match = "documentation"
+                else:
+                    continue
+                metadata = dict(type="keyword", kind="library", name=kw.name, parent=lib.name,
+                                version=lib.version, source=lib.source, documentation=kw.doc,
+                                arguments=list(kw.args), translations=[tr.model_dump() for tr in kw.translations])
+                matches[match].append(dict(id=catalog_id(lib, kw.key), metadata=metadata,
+                                           content="\n".join(labels + docs), match=match))
 
     hits = []
     for group in matches.values():

@@ -1,0 +1,7 @@
+{"name":"OrderTools","version":"1.0","keywords":[
+ {"name":"Submit Order","method":"submit_order","args":["order_id"],"doc":"Submit a validated order for payment."},
+ {"name":"Check Stock","args":["sku"],"doc":"Check the availability of an item."},
+ {"name":"Reserve Item","args":["sku","quantity=1"],"doc":"Reserve an item for the current customer."},
+ {"name":"Cancel Order","args":["order_id"],"doc":"Cancel a pending order."},
+ {"name":"Send Receipt","args":["email"],"doc":"Send an order receipt."}
+]}

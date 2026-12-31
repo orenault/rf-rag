@@ -1,10 +1,22 @@
+"""Preserve original call sites alongside the legacy list of direct calls."""
+from dataclasses import dataclass
 import re
-from typing import Protocol
 
 
-class KeywordBody(Protocol):
-    documentation: str | None
-    calls: list[str]
+@dataclass(frozen=True)
+class Call:
+    name: str
+    line: int
+    args: tuple[str, ...] = ()
+    role: str = "call"
+
+
+@dataclass(frozen=True)
+class Import:
+    kind: str
+    name: str
+    line: int
+    args: tuple[str, ...]
 
 
 _ASSIGNMENT = re.compile(r"[$@&]\{[^{}]+\}\s*=?")
@@ -14,39 +26,55 @@ _CONTROLS = {
 }
 
 
-def _call_name(cells: list[str]) -> str | None:
-    """Read the statically named target of a single keyword statement."""
-    index = 0
-    while index < len(cells) and _ASSIGNMENT.fullmatch(cells[index]):
-        index += 1
-    if index == len(cells):
-        return None
-
-    name = cells[index].strip()
-    if name.upper() in {"[SETUP]", "[TEARDOWN]"}:
-        if index + 1 == len(cells):
-            return None
-        name = cells[index + 1].strip()
-        if name.casefold() == "none":
-            return None
-    if not name or name.startswith(("[", "#", "$", "@", "&", "%")):
-        return None
-    if name == "..." or name.upper() in _CONTROLS:
-        return None
-    return name
-
-
-def read_keyword_row(keyword: KeywordBody, cells: list[str], in_documentation: bool) -> bool:
-    """Process a keyword body row and track consecutive documentation lines."""
-    first = cells[0]
-    if first.casefold() == "[documentation]" or (first == "..." and in_documentation):
+def read_keyword_row(keyword, cells: list[str], in_documentation: bool, line: int) -> bool:
+    first = cells[0].casefold()
+    if first == "[documentation]" or (first == "..." and in_documentation):
+        keyword.continuation = ""
         text = " ".join(cells[1:])
         keyword.documentation = (
             f"{keyword.documentation}\n{text}" if keyword.documentation else text
         )
         return True
-
-    name = _call_name(cells)
-    if name:
+    if first == "[arguments]":
+        keyword.arguments.extend(cells[1:])
+        keyword.continuation = "arguments"
+        return False
+    if first == "...":
+        if keyword.continuation == "arguments":
+            keyword.arguments.extend(cells[1:])
+        elif keyword.continuation == "call":
+            last = keyword.steps[-1]
+            keyword.steps[-1] = Call(last.name, last.line, last.args + tuple(cells[1:]), last.role)
+        return False
+    keyword.continuation = ""
+    index = 0
+    while index < len(cells) and _ASSIGNMENT.fullmatch(cells[index]):
+        if index + 1 == len(cells) and not cells[index].endswith("="):
+            break
+        index += 1
+    if index == len(cells):
+        return False
+    name = cells[index].strip()
+    role = "call"
+    if name.upper() in {"[SETUP]", "[TEARDOWN]"}:
+        role = name[1:-1].lower()
+        index += 1
+        if index == len(cells) or cells[index].casefold() == "none":
+            return False
+        name = cells[index].strip()
+    if not name or name.startswith(("[", "#")) or name.upper() in _CONTROLS:
+        return False
+    if not name.startswith(("$", "@", "&", "%")):
         keyword.calls.append(name)
+    keyword.steps.append(Call(name, line, tuple(cells[index+1:]), role))
+    keyword.continuation = "call"
     return False
+
+
+def record_import(owner, cells, line):
+    key = cells[0].casefold()
+    if key in {"resource", "library"} and len(cells) >= 2:
+        owner.imports.append(Import(key, cells[1], line, tuple(cells[2:])))
+    elif key == "..." and owner.imports and owner.imports[-1].line == line - 1:
+        last = owner.imports[-1]
+        owner.imports[-1] = Import(last.kind, last.name, line, last.args + tuple(cells[1:]))

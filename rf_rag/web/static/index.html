@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RF-RAG</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/mermaid.min.js" defer></script>
+  <script src="/assets/graph.js" defer></script>
+  <script src="/assets/sources.js" defer></script>
+  <script src="/assets/directory.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header><div class="top">
+    <strong class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> RF-RAG</strong>
+    <nav aria-label="RF-RAG">
+      <button data-tab="explore"></button>
+      <button data-tab="graph"></button>
+      <button data-tab="stats"></button>
+      <button data-tab="sources"></button>
+      <button data-tab="compare"></button>
+      <button data-tab="features"></button>
+      <button data-tab="doctor">Doctor</button>
+    </nav>
+    <div class="locale">
+      <button id="globe" aria-expanded="false" aria-controls="languages">🌐</button>
+      <div id="languages" hidden>
+        <button data-language="fr" lang="fr">Français</button>
+        <button data-language="en" lang="en">English</button>
+        <button data-language="de" lang="de">Deutsch</button>
+      </div>
+      <button id="stop" hidden data-copy="stop"></button>
+    </div>
+  </div></header>
+  <main>
+    <div class="headline"><div><p id="project"></p><select id="projects" hidden></select><h1 id="page"></h1></div><div id="counts"></div></div>
+    <div id="notice" role="alert"></div>
+    <section id="explore" class="split">
+      <aside class="card">
+        <div class="filter">
+          <input type="search" id="query" autocomplete="off" maxlength="512">
+          <div class="filter-pair"><select id="type"></select><select id="scope"></select></div>
+        </div>
+        <div id="pager" class="pager"></div>
+        <div id="rows"></div>
+      </aside>
+      <article id="detail" class="card" aria-live="polite"></article>
+    </section>
+    <section id="graph" hidden>
+      <div class="card controls">
+        <button id="back" class="secondary" data-copy="back"></button>
+        <div class="picker">
+          <label for="focus" data-copy="focus"></label>
+          <input type="search" id="focus" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="suggestions" maxlength="512" autocomplete="off">
+          <div id="suggestions" role="listbox" hidden></div>
+        </div>
+        <label><span data-copy="direction"></span><select id="direction">
+          <option value="both" data-copy="both"></option>
+          <option value="in" data-copy="usages"></option>
+          <option value="out" data-copy="calls"></option>
+        </select></label>
+        <label><span data-copy="depth"></span><select id="depth">
+          <option>1</option><option selected>2</option><option>3</option><option>4</option>
+        </select></label>
+        <div class="tools">
+          <button class="secondary" id="zoomOut" aria-label="Zoom −">−</button>
+          <button class="secondary" id="fit" data-copy="fit"></button>
+          <button class="secondary" id="zoomIn" aria-label="Zoom +">+</button>
+          <button class="secondary" id="exportGraph" data-copy="exportGraph"></button>
+        </div>
+      </div>
+      <div class="card diagram">
+        <div class="legend"><span class="testcase" data-copy="testcase"></span>
+          <span class="local" data-copy="local"></span><span class="library" data-copy="library"></span>
+          <span class="current" data-copy="focus"></span><span data-copy="graphHint"></span>
+        </div>
+        <div id="canvas" tabindex="0"></div>
+        <div id="inspect" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="stats" hidden></section>
+    <section id="sources" hidden>
+      <div class="split import">
+        <form class="card fields" id="importForm">
+          <label><span data-copy="kind"></span><select id="kind">
+            <option value="project" data-copy="projectImport"></option>
+            <option value="catalog" data-copy="catalogImport"></option>
+          </select></label>
+          <label><span data-copy="source"></span><select id="source">
+            <option value="local" data-copy="localFiles"></option>
+            <option value="github">GitHub</option><option value="gitlab">GitLab</option>
+            <option value="url" data-copy="direct"></option>
+          </select></label>
+          <div id="localFiles">
+            <label id="fileLabel"><span data-copy="files"></span>
+              <input id="files" type="file" multiple accept=".robot,.resource,.py,.feature,.zip"></label>
+            <label id="folderLabel"><span data-copy="folder"></span>
+              <input id="folder" type="file" webkitdirectory multiple></label>
+          </div>
+          <label id="remote" hidden><span data-copy="address"></span>
+            <input id="url" type="url" placeholder="https://" autocomplete="off"></label>
+          <div id="repository" class="pair" hidden>
+            <label><span data-copy="refType"></span><select id="refType">
+              <option value="branch" data-copy="branch"></option>
+              <option value="tag">Tag</option><option value="commit">SHA</option>
+            </select></label>
+            <label><span data-copy="ref"></span><input id="ref" value="main" maxlength="160"></label>
+          </div>
+          <div id="catalogFields" hidden>
+            <label id="filePathField" hidden><span data-copy="filePath"></span>
+              <input id="filePath" placeholder="docs/libdoc.json" maxlength="512"></label>
+            <label><span data-copy="libVersion"></span><input id="libVersion" maxlength="80"></label>
+            <div id="bundles"></div>
+            <button type="button" class="secondary" id="addBundle" data-copy="addBundle"></button>
+          </div>
+          <p id="sourceHelp" class="sub"></p>
+          <button class="primary" id="preview" data-copy="preview"></button>
+        </form>
+        <div class="card fields" id="previewPanel" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="compare" hidden>
+      <form class="card" id="versions">
+        <label><span data-copy="library"></span><select id="library"></select></label>
+        <label><span data-copy="old"></span><select id="old"></select></label>
+        <label><span data-copy="new"></span><select id="new"></select></label>
+        <button class="primary" data-copy="run"></button>
+      </form>
+      <div id="report" aria-live="polite"></div>
+    </section>
+    <section id="features" hidden></section>
+    <section id="doctor" hidden></section>
+  </main>
+  <dialog id="shutdown" aria-labelledby="stopTitle">
+    <h2 id="stopTitle" data-copy="stopTitle"></h2>
+    <p data-copy="stopHint"></p>
+    <div class="tools">
+      <button class="secondary" id="cancelStop" autofocus data-copy="cancelStop"></button>
+      <button id="confirmStop" data-copy="stop"></button>
+    </div>
+    <p id="stopError" role="alert"></p>
+  </dialog>
+  <section id="stopped" class="card" hidden tabindex="-1">
+    <h1 data-copy="stopped"></h1><p data-copy="stoppedHint"></p>
+  </section>
+</body>
+</html>

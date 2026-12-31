@@ -31,7 +31,7 @@ def _safe_path(name: str) -> PurePosixPath:
     return PurePosixPath(*parts)
 
 
-def _write_archive(data: bytes, root: Path) -> None:
+def _write_archive(data: bytes, root: Path, *, suffixes=RF_SUFFIXES) -> None:
     seen = set()
     try:
         with ZipFile(BytesIO(data)) as archive:
@@ -42,7 +42,7 @@ def _write_archive(data: bytes, root: Path) -> None:
                 path = _safe_path(member.orig_filename)
                 if stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1:
                     raise ValueError("Links and encrypted ZIP entries are not supported.")
-                if member.is_dir() or path.suffix.lower() not in RF_SUFFIXES:
+                if member.is_dir() or path.suffix.lower() not in suffixes:
                     continue
                 if DEFAULT_EXCLUDES.intersection(path.parts):
                     continue

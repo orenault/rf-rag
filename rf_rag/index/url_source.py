@@ -19,7 +19,7 @@ class DownloadError(Exception):
     """The source could not be fetched over verified HTTPS."""
 
 
-def validate_url(url: str, *, require_suffix: bool = True) -> str:
+def validate_url(url: str, *, require_suffix: bool = True, extra_suffixes: frozenset[str] = frozenset()) -> str:
     if len(url) > 2048 or not url.isascii() or any(ord(c) <= 32 or ord(c) == 127 for c in url):
         raise ValueError("Use an ASCII URL with percent-encoded paths, at most 2048 characters.")
     parsed = urlsplit(url)
@@ -35,7 +35,8 @@ def validate_url(url: str, *, require_suffix: bool = True) -> str:
         pass
     else:
         _check_address(address)
-    if require_suffix and PurePosixPath(unquote(parsed.path)).suffix.lower() not in RF_SUFFIXES | {".zip"}:
+    suffix = PurePosixPath(unquote(parsed.path)).suffix.lower()
+    if require_suffix and suffix not in RF_SUFFIXES | {".zip"} | extra_suffixes:
         raise ValueError("Expected a .robot, .resource, .py or .zip URL.")
     return url
 
@@ -67,9 +68,9 @@ def _connect(host: str) -> http.client.HTTPSConnection:
 
 
 
-def download(url: str) -> bytes:
+def download(url: str, *, extra_suffixes: frozenset[str] = frozenset()) -> bytes:
     """Never use proxies, implicit credentials or unvalidated redirect targets."""
-    validate_url(url)
+    validate_url(url, extra_suffixes=extra_suffixes)
     deadline = time.monotonic() + 60
     try:
         for _ in range(MAX_REDIRECTS + 1):

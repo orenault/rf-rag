@@ -1,10 +1,77 @@
-# RF-RAG 0.6.0
+# RF-RAG 0.7.0
 
 Find reusable Robot Framework keywords and test cases in your own project.
 RF-RAG reads `.robot`, `.resource` and supported Python libraries without
-running the tests. It exposes the results through a local API and CLI.
+running the tests. Use it directly in Python, in a terminal, in a browser or through a local API.
 It does not generate tests or send project files to an LLM. Optional
-workspace indexers and a Robot Framework library are available in 0.6.
+workspace indexers and a Robot Framework library are available since 0.6.
+
+## Explore a project in your browser
+
+After installing the package, try the offline demo with **rf-rag web --demo**.
+From a checkout, use:
+
+```powershell
+uv sync --frozen
+uv run --offline --frozen --no-sync rf-rag web --demo
+```
+
+Open http://127.0.0.1:8767/ if the browser does not open automatically.
+Search for **Valider la commande**, then compare OrderTools 1.0 and 2.0.
+The sample shows three tests using the same keyword across two languages
+and a fourth using a removed keyword. It needs no model or RF installation.
+
+Use **🌐** to switch between English, French and German. Search by name,
+translation, source or documentation. Filter by type or library, then page
+through 30 definitions at a time. In the graph, type a name to get up to
+eight suggestions. Use ↑/↓ and Enter or click a result.
+
+**Stop** shuts down only this web server, after confirmation. The separate
+**rf-rag serve** API remains available. Stop is disabled during an import.
+Closing a browser tab does not stop the server. Use Ctrl+C in the terminal
+if the browser is unavailable.
+
+For your own project, run **rf-rag web PATH** or **rf-rag doctor --root PATH**.
+**Statistics** separates project definitions from catalog versions. Select
+a keyword to open its **Graph**. Click a node to change focus or an arrow to
+inspect the exact call sites. Export a Mermaid file with the same view.
+Mermaid is packaged locally and needs no CDN, Node.js or external service.
+
+**Import** accepts local files, directories, ZIP archives, direct HTTPS URLs
+and public GitHub or GitLab repositories. For a library version, choose the
+Libdoc JSON export and optional translations, or run **rf-rag catalog import
+libdoc.json**. Preview before confirming. Imported workspaces are isolated
+and temporary. Outside demo mode, saving a library to the local catalog is
+an explicit option. The **--catalog** flag includes saved libraries in text
+search on the separate API server.
+See the [0.7 guide](rf_rag/docs/design/v0.7.md) for a walkthrough,
+translation bundles, version pins, CLI commands and API limitations.
+
+## Explore without an HTTP server
+
+Use **rf-rag browse PATH** or **rf-rag browse --demo** in a terminal.
+Type to filter; use ↑/↓, Page Up/Down, Enter or the mouse. F2 changes the
+definition type, F3 the library, and Esc returns to the results or quits.
+For scripts, use **rf-rag browse --demo --query "Check Stock" --json**.
+The existing **rf-rag search** command still queries the API.
+
+In Python, use the same local analysis without a model, Robot Framework,
+an HTTP server or Chroma:
+
+```python
+from rf_rag import open_workspace
+
+project = open_workspace(demo=True)  # Or open_workspace("path/to/project")
+page = project.search("Valider la commande", library="OrderTools", limit=10)
+for item in page["items"]:
+    context = project.context(item["id"])
+    print(item["name"], item["version"], [t["test"]["name"] for t in context["tests"]])
+print(project.statistics()["tests"])
+```
+
+Open the workspace again after changing files. Each snapshot is independent of
+the web session and the API's vector index. This search is textual, not semantic.
+Use **plugins=True** only for explicitly configured, trusted workspace plugins.
 
 ## Quick start: no model or index needed
 
@@ -148,6 +215,7 @@ See [limits and validation](rf_rag/docs/design/v0.5.md#url-import).
 | `GET /search?q=KW2` | Search the vector index; exact keyword names take priority |
 | `GET /search?q=KW2&mode=text&root=.` | Search the files directly, without embeddings |
 | `GET /stats` | Library catalogue only; use `?index=true` to include live vector count |
+| `GET /analysis/stats?root=PATH` | Project definitions, call resolution and usage by library version |
 
 The 11 library entries are a registry with sample documentation, **not**
 a pre-indexed collection of complete libraries. The search corpus comes

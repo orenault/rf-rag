@@ -17,6 +17,7 @@ from rf_rag.api.routes.index_url import router as index_url_router
 from rf_rag.api.routes.search import router as search_router
 from rf_rag.api.routes.stats import router as stats_router
 from rf_rag.api.routes.context_keyword import router as context_keyword_router
+from rf_rag.api.routes.analysis import router as analysis_router
 
 
 # --------------------------------------------------------------------------------------
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(index_url_router)
     app.include_router(search_router)
     app.include_router(context_keyword_router)
+    app.include_router(analysis_router)
     app.include_router(ping_router)
     app.include_router(stats_router)
 

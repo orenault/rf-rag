@@ -14,6 +14,8 @@ def format_search_results(results: list[dict], *, output=None) -> None:
         name = metadata.get("name") or hit.get("id", "Unknown")
         kind = metadata.get("type", "document")
         parent = metadata.get("parent") or metadata.get("suite")
+        if metadata.get("version"):
+            parent = f"{parent} {metadata['version']}"
         label = f"{name} ({parent})" if parent else name
         if "match" in hit:
             reason = tr(hit["match"])

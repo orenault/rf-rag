@@ -6,6 +6,28 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 
 ---
 
+## [0.7.0]
+
+### Added
+- Direct Python workspace analysis and an offline, paginated terminal browser.
+- Searchable graph focus, library filters and paged results, call sites and usage lists.
+- Language picker and confirmed shutdown for the standalone web server only.
+- Local web explorer with a packaged demo, EN/FR/DE interface and source-level diagnostics.
+- Interactive offline Mermaid graph with clickable calls, history, depth and direction filters, zoom and export.
+- Project statistics and library usage by version, separate from Chroma and the standard library list.
+- Preview and confirm imports from local files, folders, ZIP, public GitHub and GitLab repositories or HTTPS.
+- Per-call migration findings and JSON/CSV reports with an optional CI failure on incompatible calls.
+- Versioned JSON imports for arbitrary libraries, Libdoc argument support and explicit keyword translations.
+- Scoped static graph, reverse usage paths, impact comparison and call-sequence similarity.
+- Local Gherkin inventory and selected French and German RF syntax.
+- Catalog CLI, opt-in text search over library versions, new context and diagnostic endpoints.
+- In-process RF analysis keywords and a Windows/Linux test workflow.
+
+### Notes
+- Catalog snapshots are separate from Chroma. They do not require a model or Robot Framework.
+- Version impact and similarity are static review aids, not runtime compatibility guarantees.
+- See the [0.7 guide](rf_rag/docs/design/v0.7.md) for limitations and the demo.
+
 ## [0.6.0]
 
 ### Added

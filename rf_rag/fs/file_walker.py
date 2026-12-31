@@ -46,10 +46,10 @@ def scan_workspace(
     results: Dict[str, List[Path]] = {key: [] for key in types.keys()}
 
     for path in base_path.rglob("*"):
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             continue
 
-        parts = {p.name for p in path.parents}
+        parts = {p.name for p in path.relative_to(base_path).parents}
         if parts & excl:
             continue
 

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Literal
 
+from rf_rag.parser.keyword_body import Call
 from rf_rag.core.dependency_graph import DependencyGraph
 from .dependency_graph_builder import build_dependency_graph
 
@@ -39,6 +40,8 @@ class KeywordMeta:
     lineno: Optional[int] = None
     documentation: Optional[str] = None
     calls: list[str] = field(default_factory=list)
+    steps: list[Call] = field(default_factory=list)
+    arguments: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -48,6 +51,8 @@ class TestCaseMeta:
     source: Path
     lineno: Optional[int] = None
     documentation: Optional[str] = None
+    steps: list[Call] = field(default_factory=list)
+    arguments: list[str] = field(default_factory=list)
 
 
 @dataclass

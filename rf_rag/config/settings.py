@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     chroma_api_impl: str = "local"
     chroma_persist_dir: Path | None = None
     url_cache_dir: Path = Path.home() / ".cache" / "rf-rag" / "workspaces"
+    catalog_dir: Path = Path.home() / ".cache" / "rf-rag" / "catalogs"
+    library_versions: dict[str, str] = Field(default_factory=dict)
 
     enabled_plugins: tuple[PluginName, ...] = ()
 
@@ -49,6 +51,17 @@ class Settings(BaseSettings):
     ):
         return init_settings, env_settings, load_toml
 
+    @field_validator("library_versions")
+    @classmethod
+    def validate_pins(cls, versions: dict[str, str]) -> dict[str, str]:
+        pins = {}
+        for name, value in versions.items():
+            name = name.strip().casefold()
+            if not name or not value.strip() or name in pins:
+                raise ValueError("Provide one non-empty version per library.")
+            pins[name] = value.strip()
+        return pins
+
     @field_validator("enabled_plugins")
     @classmethod
     def unique_plugins(cls, names: tuple[str, ...]) -> tuple[str, ...]:
@@ -64,7 +77,7 @@ class Settings(BaseSettings):
             raise ValueError("A non-empty value is required.")
         return value
 
-    @field_validator("chroma_persist_dir", "url_cache_dir", "embeddings_model", mode="before")
+    @field_validator("chroma_persist_dir", "url_cache_dir", "catalog_dir", "embeddings_model", mode="before")
     @classmethod
     def validate_path(cls, value):
         if isinstance(value, str) and not value.strip():

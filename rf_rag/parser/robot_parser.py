@@ -4,8 +4,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 import re
+from itertools import takewhile
 
-from .keyword_body import read_keyword_row
+from .keyword_body import Call, Import, read_keyword_row, record_import
+from .locales import syntax
 
 
 # -----------------------------
@@ -19,6 +21,9 @@ class RobotKeyword:
     lineno: int
     documentation: Optional[str] = None
     calls: list[str] = field(default_factory=list)
+    steps: list[Call] = field(default_factory=list)
+    arguments: list[str] = field(default_factory=list)
+    continuation: str = field(default="", repr=False)
 
 
 @dataclass
@@ -26,6 +31,10 @@ class RobotTestCase:
     name: str
     lineno: int
     documentation: Optional[str] = None
+    calls: list[str] = field(default_factory=list)
+    steps: list[Call] = field(default_factory=list)
+    arguments: list[str] = field(default_factory=list)
+    continuation: str = field(default="", repr=False)
 
 
 @dataclass
@@ -36,6 +45,7 @@ class RobotSuite:
     keywords: List[RobotKeyword] = field(default_factory=list)
     settings: Dict[str, List[str]] = field(default_factory=dict)
     resources: List[str] = field(default_factory=list)
+    imports: list[Import] = field(default_factory=list)
 
 
 # -----------------------------
@@ -104,17 +114,14 @@ def _leading_spaces(line: str) -> int:
 def parse_robot_file(path: Path) -> RobotSuite:
     """Parse a .robot suite file and return a RobotSuite structure.
 
-    Limitations (v0.2.0):
-    - Sections anglaises uniquement (Settings, Test Cases, Tasks, Keywords)
-    - Pas de localisation
-    - Pas de tables avec pipes
-    - Pas de récursion sur les Resource (on ne fait que les lister)
+    Space-separated rows; resource resolution is handled by the analysis layer.
     """
     if not path.exists():
         raise FileNotFoundError(path)
 
-    text = path.read_text(encoding="utf-8", errors="ignore")
+    text = path.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
+    translations = syntax(lines)
 
     suite = RobotSuite(path=path, name=path.stem)
 
@@ -131,6 +138,9 @@ def parse_robot_file(path: Path) -> RobotSuite:
         # Changement de section éventuel
         maybe_section = _detect_section(raw_line)
         if SECTION_RE.match(raw_line.strip()):
+            section = SECTION_RE.match(raw_line.strip()).group(1).casefold()
+            if section in translations:
+                maybe_section = _detect_section("*** " + translations[section] + " ***")
             current_section = maybe_section
             section_indent = _leading_spaces(raw_line)
             # On reset le contexte de test/keyword courant
@@ -152,6 +162,11 @@ def parse_robot_file(path: Path) -> RobotSuite:
         if not cells:
             continue
 
+        cells = list(takewhile(lambda cell: not cell.startswith("#"), cells))
+        if not cells:
+            continue
+        if current_section == "settings" or cells[0].startswith("["):
+            cells[0] = translations.get(cells[0].casefold(), cells[0])
         first = cells[0]
         indent = _leading_spaces(raw_line)
 
@@ -159,6 +174,7 @@ def parse_robot_file(path: Path) -> RobotSuite:
         # SETTINGS
         # ---------------------------------------------------------------------
         if current_section == "settings":
+            record_import(suite, cells, idx)
             key = first
             value = " ".join(cells[1:]) if len(cells) > 1 else ""
             suite.settings.setdefault(key, []).append(value)
@@ -179,18 +195,11 @@ def parse_robot_file(path: Path) -> RobotSuite:
                 # Nouveau test-case
                 current_testcase = RobotTestCase(name=first, lineno=idx)
                 suite.test_cases.append(current_testcase)
+                testcase_documentation = False
             elif indent > testcase_indent and current_testcase is not None:
-                # Corps du test → on ne prend en doc que [Documentation] + "..."
-                if first == "[Documentation]":
-                    doc_text = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    if current_testcase.documentation:
-                        current_testcase.documentation += "\n" + doc_text
-                    else:
-                        current_testcase.documentation = doc_text
-                elif first == "..." and current_testcase.documentation:
-                    cont = " ".join(cells[1:]) if len(cells) > 1 else ""
-                    current_testcase.documentation += "\n" + cont
-                # Autres lignes (Log, etc.) → ignorées pour la doc
+                testcase_documentation = read_keyword_row(
+                    current_testcase, cells, testcase_documentation, idx
+                )
 
         # ---------------------------------------------------------------------
         # KEYWORDS
@@ -207,7 +216,7 @@ def parse_robot_file(path: Path) -> RobotSuite:
                 suite.keywords.append(current_keyword)
             elif indent > keyword_indent and current_keyword is not None:
                 keyword_documentation = read_keyword_row(
-                    current_keyword, cells, keyword_documentation
+                    current_keyword, cells, keyword_documentation, idx
                 )
 
         else:

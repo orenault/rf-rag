@@ -13,6 +13,7 @@ SECTIONS = {
                "max_distance": "search_max_distance"},
     "embeddings": {"provider": "embeddings_provider", "model": "embeddings_model"},
     "index": {"url_cache": "url_cache_dir"},
+    "catalog": {"path": "catalog_dir", "versions": "library_versions"},
     "plugins": {"enabled": "enabled_plugins"},
     "llm": {"provider": "llm_provider", "model": "llm_model", "endpoint": "llm_endpoint"},
 }
@@ -40,7 +41,7 @@ def load_toml() -> dict:
             field = SECTIONS[section].get(key)
             if field is None:
                 raise ValueError(f"{path}: unknown setting {section}.{key}")
-            if field in {"chroma_persist_dir", "embeddings_model", "url_cache_dir"}:
+            if field in {"chroma_persist_dir", "embeddings_model", "url_cache_dir", "catalog_dir"}:
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"{path}: {section}.{key} must be a non-empty path")
                 value = (path.parent / Path(value).expanduser()).resolve()
