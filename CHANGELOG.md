@@ -6,6 +6,19 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 
 ---
 
+## [0.6.0]
+
+### Added
+- Explicitly enabled workspace indexers via the `rf_rag.plugins` entry-point group.
+- Plugin contributions to keyword and test inventories, text search, direct keyword context and optional vector indexing.
+- An in-process Robot Framework library and two acceptance suites covering indexing, search and direct context.
+- An isolated acceptance runner with optional local MiniLM coverage and HTML reports.
+
+### Notes
+- No plugins are enabled by default. Enable only trusted installed code.
+- Robot Framework is confined to the optional `acceptance` dependency group.
+- Re-index each affected workspace after changing plugins to remove stale vectors.
+
 ## [0.5.0]
 
 ### Added

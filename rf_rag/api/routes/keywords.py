@@ -49,7 +49,7 @@ def list_keywords(
         "",
         description="Filtre texte sur le nom et la documentation du mot-clé.",
     ),
-    kind: Literal["all", "robot", "resource", "python"] = Query(
+    kind: Literal["all", "robot", "resource", "python", "plugin"] = Query(
         "all",
         description="Filtre sur la provenance du mot-clé.",
     ),

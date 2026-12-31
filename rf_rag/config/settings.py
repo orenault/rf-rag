@@ -1,11 +1,14 @@
 from pathlib import Path
-from typing import Literal
-from pydantic import AnyHttpUrl, Field, field_validator
+from typing import Annotated, Literal
+from pydantic import AnyHttpUrl, Field, StringConstraints, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import tomllib  # Python 3.11+ only
 
 from rf_rag import __version__
 from rf_rag.config.toml import load_toml
+
+
+PluginName = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")]
 
 
 class Settings(BaseSettings):
@@ -31,6 +34,8 @@ class Settings(BaseSettings):
     chroma_persist_dir: Path | None = None
     url_cache_dir: Path = Path.home() / ".cache" / "rf-rag" / "workspaces"
 
+    enabled_plugins: tuple[PluginName, ...] = ()
+
     # Reserved for consumers of RF-RAG context; never used to call a model.
     llm_provider: Literal["disabled", "local", "remote"] = "disabled"
     llm_model: str | None = None
@@ -43,6 +48,13 @@ class Settings(BaseSettings):
         cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings
     ):
         return init_settings, env_settings, load_toml
+
+    @field_validator("enabled_plugins")
+    @classmethod
+    def unique_plugins(cls, names: tuple[str, ...]) -> tuple[str, ...]:
+        if len(set(names)) != len(names):
+            raise ValueError("A plugin can be enabled only once.")
+        return names
 
     @field_validator("api_host", "language")
     @classmethod

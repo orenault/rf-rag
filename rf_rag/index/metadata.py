@@ -8,7 +8,7 @@ from rf_rag.core.dependency_graph import DependencyGraph
 from .dependency_graph_builder import build_dependency_graph
 
 
-KeywordKind = Literal["robot", "resource", "python"]
+KeywordKind = Literal["robot", "resource", "python", "plugin"]
 
 
 @dataclass
@@ -20,11 +20,13 @@ class KeywordMeta:
         - "robot"    -> keyword defined in a .robot test suite
         - "resource" -> keyword defined in a .resource file
         - "python"   -> keyword defined in a Python library
+        - "plugin"   -> keyword contributed by an enabled workspace indexer
 
     parent:
         - suite name (.robot)
         - resource file name (.resource)
         - python library name (class name)
+        - plugin name
 
     source:
         Path to the file where the keyword is defined.

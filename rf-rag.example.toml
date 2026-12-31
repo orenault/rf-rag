@@ -23,6 +23,10 @@ provider = "onnx"
 [index]
 # url_cache = "~/.cache/rf-rag/workspaces"
 
+[plugins]
+# Only explicitly named entry points from trusted installed packages are loaded.
+enabled = []
+
 [llm]
 # Metadata only. RF-RAG does not call an LLM. Never put credentials here.
 provider = "disabled"  # disabled, local, remote

@@ -13,6 +13,7 @@ SECTIONS = {
                "max_distance": "search_max_distance"},
     "embeddings": {"provider": "embeddings_provider", "model": "embeddings_model"},
     "index": {"url_cache": "url_cache_dir"},
+    "plugins": {"enabled": "enabled_plugins"},
     "llm": {"provider": "llm_provider", "model": "llm_model", "endpoint": "llm_endpoint"},
 }
 

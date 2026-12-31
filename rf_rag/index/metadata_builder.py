@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+from rf_rag.config.settings import Settings
+from rf_rag.plugins.registry import PluginRegistry
 from rf_rag.fs.file_walker import scan_workspace
 from rf_rag.parser.robot_parser import parse_robot_file, RobotSuite
 from rf_rag.parser.resource_parser import parse_resource_file, ResourceFile
@@ -96,6 +98,19 @@ def load_workspace_files(meta: WorkspaceMetadata) -> Iterator[tuple[int, int]]:
                 add(item, meta)
             processed += 1
             yield processed, total
+
+    registry = PluginRegistry.discover(Settings().enabled_plugins)
+    for name, doc in registry.index(meta.root):
+        if doc.type == "keyword":
+            meta.add_keyword(KeywordMeta(
+                name=doc.name, kind="plugin", parent=name, source=Path(doc.source),
+                lineno=doc.lineno, documentation=doc.documentation, calls=list(doc.calls),
+            ))
+        else:
+            meta.add_testcase(TestCaseMeta(
+                name=doc.name, suite=name, source=Path(doc.source),
+                lineno=doc.lineno, documentation=doc.documentation,
+            ))
 
 
 def build_workspace_metadata(root: Path | str) -> WorkspaceMetadata:

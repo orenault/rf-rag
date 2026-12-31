@@ -1,9 +1,10 @@
-# RF-RAG 0.5.0
+# RF-RAG 0.6.0
 
 Find reusable Robot Framework keywords and test cases in your own project.
 RF-RAG reads `.robot`, `.resource` and supported Python libraries without
 running the tests. It exposes the results through a local API and CLI.
-It does not generate tests or send project files to an LLM.
+It does not generate tests or send project files to an LLM. Optional
+workspace indexers and a Robot Framework library are available in 0.6.
 
 ## Quick start: no model or index needed
 
@@ -166,6 +167,22 @@ appear first even when their distance is higher. Text hits report `match`
 instead. See [configuration](rf_rag/docs/design/US-158_config_search.md)
 for details. The menu uses the same search command and server as the CLI.
 
+## Workspace plugins
+
+No plugin is loaded by default. To enable an installed, trusted indexer,
+set its entry-point name in the server configuration and restart the server:
+
+```toml
+[plugins]
+enabled = ["notes"]  # Example only; install a matching plugin first.
+```
+
+`RF_RAG_ENABLED_PLUGINS` overrides this list with a JSON array, e.g.
+`[]` disables all plugins. Only the server configuration controls loading.
+Plugin keywords are available through `GET /keywords?kind=plugin`, text
+search and direct context. Re-index affected workspaces after changing the
+list to refresh stored vectors. See the [extension contract and example](rf_rag/docs/design/v0.6.md#plugin-architecture-us-143147).
+
 ## Tests
 
 ```powershell
@@ -175,5 +192,21 @@ $env:RF_RAG_SEARCH_ENABLED='false'; uv run --offline --frozen --no-sync pytest -
 Set `RF_RAG_TEST_MODEL` to an installed MiniLM directory to include the two
 real-model tests. Without it, those tests are skipped. The functional ping
 test runs its own loopback server on a free port.
+
+### Robot Framework acceptance tests
+
+Install the optional test group once, then run the suites offline:
+
+```powershell
+uv sync --frozen --group acceptance
+uv run --offline --frozen --no-sync python tests/acceptance/run.py
+```
+
+No server is needed. The runner isolates user configuration and uses an
+in-memory index. It runs ten cases without a model, or eleven when
+`RF_RAG_TEST_MODEL` points to a local MiniLM installation. Open
+`build/acceptance/report.html` for the results. The regular `uv sync --frozen`
+does not install Robot Framework. For your own suites, import
+`rf_rag.robot_library.RFRagLibrary`. See the [keyword reference](rf_rag/docs/design/v0.6.md#robot-framework-library-us-148149).
 
 [Changelog](CHANGELOG.md) · [Apache License 2.0](LICENSE)

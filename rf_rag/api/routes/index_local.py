@@ -10,6 +10,7 @@ from rf_rag.config.settings import Settings
 from rf_rag.index.documents import build_keyword_documents, build_testcase_documents
 from rf_rag.index.metadata import WorkspaceMetadata
 from rf_rag.index.metadata_builder import load_workspace_files
+from rf_rag.plugins.registry import PluginError
 
 
 router = APIRouter(prefix="/index/local", tags=["index"])
@@ -29,6 +30,8 @@ def index_events(root: Path, *, require_content: bool = False) -> Iterator[dict]
         for current, total in load_workspace_files(meta):
             if current == total or current % max(1, total // 100) == 0:
                 yield {"phase": "files", "current": current, "total": total}
+    except PluginError as exc:
+        raise HTTPException(503, str(exc)) from exc
     except OSError as exc:
         raise HTTPException(400, "Cannot read workspace files.") from exc
 

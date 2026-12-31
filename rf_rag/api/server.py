@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from rf_rag.config.settings import Settings, settings as default_settings
+from rf_rag.plugins.registry import PluginError
 
 # Import des routers API
 from rf_rag.api.routes.ping import router as ping_router
@@ -34,9 +36,10 @@ def create_app() -> FastAPI:
         description=settings.description,
     )
 
-    # ---------------------------------------------
-    # Mount API routes
-    # ---------------------------------------------
+    @app.exception_handler(PluginError)
+    async def plugin_error(request: Request, exc: PluginError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
     app.include_router(keywords_router)
     app.include_router(libraries_router)
     app.include_router(tests_router)
