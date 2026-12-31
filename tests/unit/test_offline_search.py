@@ -78,6 +78,12 @@ def test_search_before_indexing_does_not_create_a_collection(api, chroma):
 
 
 def test_missing_local_model_fails_without_download(api, monkeypatch, tmp_path):
+    from chromadb.utils.embedding_functions.onnx_mini_lm_l6_v2 import ONNXMiniLM_L6_V2
+
+    def no_runtime(*args, **kwargs):
+        pytest.fail("A missing local model must be rejected before initializing ONNX Runtime")
+
+    monkeypatch.setattr(ONNXMiniLM_L6_V2, "__init__", no_runtime)
     (tmp_path / "suite.robot").write_text("*** Keywords ***\nLogin\n    Log    hello\n")
     for folder in (tmp_path / "missing", tmp_path):
         monkeypatch.setenv("RF_RAG_EMBEDDINGS_MODEL", str(folder))

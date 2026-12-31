@@ -95,10 +95,12 @@ def test_cycle_grouped_sites_and_no_mermaid_injection(tmp_path):
 
 def test_local_source_is_isolated_and_not_executed(tmp_path):
     with client(tmp_path) as api:
-        result = post(api, dict(kind="project", source="local", files=[
+        response = post(api, dict(kind="project", source="local", files=[
             file("folder/example.robot", SUITE), file("folder/login.feature", "Feature: Login\nScenario: One"),
             file("folder/lib.py", "raise RuntimeError('not executed')\n@library\nclass Tools:\n    def my_kw(self): pass\n")
-        ])).json()
+        ]))
+        assert response.status_code == 200, response.text
+        result = response.json()
         assert result["stats"]["python_libraries"] == result["stats"]["scenarios"] == 1
         assert api.get("/api/stats").json()["tests"] == 4
         cmd = {"token": result["token"]}

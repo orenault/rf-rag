@@ -9,10 +9,11 @@ class _LocalMiniLM(ONNXMiniLM_L6_V2):
     """Use Chroma's MiniLM inference, never its automatic downloader."""
 
     def __init__(self, directory: Path):
-        super().__init__(preferred_providers=["CPUExecutionProvider"])
         self.DOWNLOAD_PATH = directory
         self.EXTRACTED_FOLDER_NAME = "."
+        # Check the files before Chroma imports ONNX Runtime.
         self._download_model_if_not_exists()
+        super().__init__(preferred_providers=["CPUExecutionProvider"])
 
     def _download_model_if_not_exists(self) -> None:
         if not all((self.DOWNLOAD_PATH / name).is_file()

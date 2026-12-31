@@ -6,6 +6,8 @@ from rf_rag.fs.file_walker import scan_workspace
 
 
 def scenarios(root: Path):
+    # Match the canonical root used by scan_workspace, including temporary path aliases.
+    root = Path(root).resolve()
     result = []
     for path in sorted(scan_workspace(root, {"feature": [".feature"]})["feature"]):
         feature = ""

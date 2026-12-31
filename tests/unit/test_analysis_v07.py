@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from rf_rag.analysis.catalog import Bundle, from_json, load, save, changes
+from rf_rag.analysis.features import scenarios
 from rf_rag.analysis.graph import analyze
 from rf_rag.analysis.workspace import workspace
 from rf_rag.api.server import create_app
@@ -84,6 +85,12 @@ def test_context_and_impact_for_translated_calls():
     assert len(graph.scenarios[0]["steps"]) == 3
     assert not graph.issues
     assert all(e["status"] == "resolved" for e in graph.summary()["edges"])
+
+
+def test_gherkin_paths_use_the_same_resolved_root_as_the_scanner(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write(tmp_path / "login.feature", "Feature: Login\nScenario: One")
+    assert scenarios(Path("."))[0]["source"] == "login.feature"
 
 
 def test_homonyms_scopes_cycles_and_dynamic_calls(tmp_path):
