@@ -133,6 +133,97 @@ def test_public_repository(monkeypatch, tmp_path, host, root, expected):
         assert calls == [expected]
 
 
+@pytest.mark.parametrize("source,url,meta,branch,archive_url", [
+    ("github", "https://github.com/michaustriaqa/test-robotframework",
+     "https://api.github.com/repos/michaustriaqa/test-robotframework", "master",
+     "https://github.com/michaustriaqa/test-robotframework/archive/refs/heads/master.zip"),
+    ("gitlab", "https://gitlab.com/group/sub/ui.git",
+     "https://gitlab.com/api/v4/projects/group%2Fsub%2Fui", "release/qa",
+     "https://gitlab.com/group/sub/ui/-/archive/release/qa/ui-release-qa.zip"),
+])
+def test_default_branch_and_confirm_without_second_download(tmp_path, monkeypatch, source, url, meta, branch, archive_url):
+    calls = []
+
+    def fake(address, **kwargs):
+        calls.append(address)
+        if address == meta:
+            assert kwargs["require_suffix"] is False
+            return json.dumps({"default_branch": branch}).encode()
+        assert address == archive_url
+        return archive({
+            "project/tests/api/booking_api.robot": "*** Settings ***\nResource    ../../resources/shared.resource\n"
+                                                  "*** Test Cases ***\nExample\n    Follow\n",
+            "project/resources/shared.resource": "*** Keywords ***\nFollow\n    Log    hello\n",
+            "project/README.md": "# Project",
+        })
+
+    monkeypatch.setattr(sources, "download", fake)
+    with client(tmp_path, False) as api:
+        result = post(api, dict(kind="project", source=source, url=url))
+        assert result.status_code == 200
+        preview = result.json()
+        assert preview["label"] == f"{url} · {branch}"
+        assert preview["stats"]["tests"] == preview["stats"]["resources"] == 1
+        assert post(api, {"token": preview["token"]}, "confirm").status_code == 200
+        assert calls == [meta, archive_url]
+
+
+def test_empty_branch_for_libdoc(tmp_path, monkeypatch):
+    def fetch(url, **kwargs):
+        if url == "https://api.github.com/repos/acme/tools":
+            return b'{"default_branch":"stable"}'
+        assert url == "https://raw.githubusercontent.com/acme/tools/stable/docs/keywords.json"
+        return (DEMO / "orders-1.json").read_bytes()
+
+    monkeypatch.setattr(sources, "download", fetch)
+    with client(tmp_path, False) as api:
+        result = post(api, dict(source="github", kind="catalog", url="https://github.com/acme/tools",
+                                ref="", file_path="docs/keywords.json"))
+        assert result.json()["catalog"]["keywords"] == 5
+
+
+@pytest.mark.parametrize("contents,code", [
+    (None, "refNotFound"),
+    ({"repo/README.md": "documentation only"}, "emptyRef"),
+    ({"repo/requirements.txt": "robotframework==7.5.1"}, "emptyRef"),
+])
+def test_explicit_reference_is_not_replaced(tmp_path, monkeypatch, contents, code):
+    def fake(url, **kwargs):
+        assert url == "https://github.com/acme/ui/archive/refs/heads/main.zip"
+        if contents is None:
+            raise sources.RemoteNotFound("Remote server returned HTTP 404.")
+        return archive(contents)
+
+    monkeypatch.setattr(sources, "download", fake)
+    with client(tmp_path) as api:
+        result = post(api, dict(kind="project", source="github", url="https://github.com/acme/ui", ref="main"))
+        assert result.status_code == 422
+        assert result.json()["code"] == code and result.json()["ref"] == "main"
+        assert "token" not in result.json()
+
+
+@pytest.mark.parametrize("metadata", [b"{}", b"null", b"not-json", b'{"default_branch":"../unsafe"}',
+                                      b'{"default_branch":"https://example.com/other"}'])
+def test_invalid_default_never_downloads_archive(tmp_path, monkeypatch, metadata):
+    def fake(url, **kwargs):
+        assert url == "https://api.github.com/repos/acme/ui"
+        return metadata
+
+    monkeypatch.setattr(sources, "download", fake)
+    with client(tmp_path) as api:
+        result = post(api, dict(kind="project", source="github", url="https://github.com/acme/ui"))
+        assert result.status_code == 422 and "token" not in result.json()
+
+
+@pytest.mark.parametrize("ref_type", ["tag", "commit"])
+def test_empty_explicit_ref_never_guesses(tmp_path, monkeypatch, ref_type):
+    monkeypatch.setattr(sources, "download", lambda *a, **k: pytest.fail("unexpected download"))
+    with client(tmp_path) as api:
+        result = post(api, dict(kind="project", source="github", url="https://github.com/acme/ui",
+                                ref_type=ref_type, ref=""))
+        assert result.status_code == 422
+
+
 @pytest.mark.parametrize("host,expected", [
     ("github", "https://raw.githubusercontent.com/acme/tools/main/docs/keywords.json"),
     ("gitlab", "https://gitlab.com/acme/tools/-/raw/main/docs/keywords.json"),

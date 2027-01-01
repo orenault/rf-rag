@@ -1,0 +1,1430 @@
+{
+  "version": "7.5.1",
+  "languages": {
+    "ar": {
+      "name": "Arabic",
+      "headers": {
+        "الإعدادات": "Settings",
+        "المتغيرات": "Variables",
+        "وضعيات الاختبار": "Test Cases",
+        "المهام": "Tasks",
+        "الأوامر": "Keywords",
+        "التعليقات": "Comments"
+      },
+      "settings": {
+        "المكتبة": "Library",
+        "المورد": "Resource",
+        "المتغيرات": "Variables",
+        "الاسم": "Name",
+        "التوثيق": "Documentation",
+        "البيانات الوصفية": "Metadata",
+        "إعداد المجموعة": "Suite Setup",
+        "تفكيك المجموعة": "Suite Teardown",
+        "تهيئة الاختبار": "Test Setup",
+        "تهيئة المهمة": "Task Setup",
+        "تفكيك الاختبار": "Test Teardown",
+        "تفكيك المهمة": "Task Teardown",
+        "قالب الاختبار": "Test Template",
+        "قالب المهمة": "Task Template",
+        "مهلة الاختبار": "Test Timeout",
+        "مهلة المهمة": "Task Timeout",
+        "علامات الاختبار": "Test Tags",
+        "علامات المهمة": "Task Tags",
+        "علامات الأوامر": "Keyword Tags",
+        "العلامات": "Tags",
+        "إعداد": "Setup",
+        "تفكيك": "Teardown",
+        "قالب": "Template",
+        "المهلة الزمنية": "Timeout",
+        "المعطيات": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "بافتراض"
+        ],
+        "when": [
+          "عندما",
+          "لما"
+        ],
+        "then": [
+          "إذن",
+          "عندها"
+        ],
+        "and": [
+          "و"
+        ],
+        "but": [
+          "لكن"
+        ]
+      }
+    },
+    "bg": {
+      "name": "Bulgarian",
+      "headers": {
+        "Настройки": "Settings",
+        "Променливи": "Variables",
+        "Тестови случаи": "Test Cases",
+        "Задачи": "Tasks",
+        "Ключови думи": "Keywords",
+        "Коментари": "Comments"
+      },
+      "settings": {
+        "Библиотека": "Library",
+        "Ресурс": "Resource",
+        "Променлива": "Variables",
+        "Документация": "Documentation",
+        "Метаданни": "Metadata",
+        "Първоначални настройки на комплекта": "Suite Setup",
+        "Приключване на комплекта": "Suite Teardown",
+        "Първоначални настройки на тестове": "Test Setup",
+        "Първоначални настройки на задачи": "Task Setup",
+        "Приключване на тестове": "Test Teardown",
+        "Приключване на задачи": "Task Teardown",
+        "Шаблон за тестове": "Test Template",
+        "Шаблон за задачи": "Task Template",
+        "Таймаут за тестове": "Test Timeout",
+        "Таймаут за задачи": "Task Timeout",
+        "Етикети за тестове": "Test Tags",
+        "Етикети за задачи": "Task Tags",
+        "Етикети за ключови думи": "Keyword Tags",
+        "Етикети": "Tags",
+        "Първоначални настройки": "Setup",
+        "Приключване": "Teardown",
+        "Шаблон": "Template",
+        "Таймаут": "Timeout",
+        "Аргументи": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "В случай че"
+        ],
+        "when": [
+          "Когато"
+        ],
+        "then": [
+          "Тогава"
+        ],
+        "and": [
+          "И"
+        ],
+        "but": [
+          "Но"
+        ]
+      }
+    },
+    "bs": {
+      "name": "Bosnian",
+      "headers": {
+        "Postavke": "Settings",
+        "Varijable": "Variables",
+        "Taskovi": "Tasks",
+        "Komentari": "Comments"
+      },
+      "settings": {
+        "Biblioteka": "Library",
+        "Resursi": "Resource",
+        "Varijable": "Variables",
+        "Dokumentacija": "Documentation",
+        "Suite Postavke": "Suite Setup",
+        "Test Postavke": "Test Setup",
+        "Task Postavke": "Task Setup",
+        "Test Tagovi": "Test Tags",
+        "Task Tagovi": "Task Tags",
+        "Keyword Tagovi": "Keyword Tags",
+        "Tagovi": "Tags",
+        "Postavke": "Setup",
+        "Argumenti": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Uslovno"
+        ],
+        "when": [
+          "Kada"
+        ],
+        "then": [
+          "Tada"
+        ],
+        "and": [
+          "I"
+        ],
+        "but": [
+          "Ali"
+        ]
+      }
+    },
+    "cs": {
+      "name": "Czech",
+      "headers": {
+        "Nastavení": "Settings",
+        "Proměnné": "Variables",
+        "Testovací případy": "Test Cases",
+        "Úlohy": "Tasks",
+        "Klíčová slova": "Keywords",
+        "Komentáře": "Comments"
+      },
+      "settings": {
+        "Knihovna": "Library",
+        "Zdroj": "Resource",
+        "Proměnná": "Variables",
+        "Název": "Name",
+        "Dokumentace": "Documentation",
+        "Příprava sady": "Suite Setup",
+        "Ukončení sady": "Suite Teardown",
+        "Příprava testu": "Test Setup",
+        "Příprava úlohy": "Task Setup",
+        "Ukončení testu": "Test Teardown",
+        "Ukončení úlohy": "Task Teardown",
+        "Šablona testu": "Test Template",
+        "Šablona úlohy": "Task Template",
+        "Časový limit testu": "Test Timeout",
+        "Časový limit úlohy": "Task Timeout",
+        "Štítky testů": "Test Tags",
+        "Štítky úloh": "Task Tags",
+        "Štítky klíčových slov": "Keyword Tags",
+        "Štítky": "Tags",
+        "Příprava": "Setup",
+        "Ukončení": "Teardown",
+        "Šablona": "Template",
+        "Časový limit": "Timeout",
+        "Argumenty": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Pokud"
+        ],
+        "when": [
+          "Když"
+        ],
+        "then": [
+          "Pak"
+        ],
+        "and": [
+          "A"
+        ],
+        "but": [
+          "Ale"
+        ]
+      }
+    },
+    "de": {
+      "name": "German",
+      "headers": {
+        "Einstellungen": "Settings",
+        "Variablen": "Variables",
+        "Testfälle": "Test Cases",
+        "Aufgaben": "Tasks",
+        "Schlüsselwörter": "Keywords",
+        "Kommentare": "Comments"
+      },
+      "settings": {
+        "Bibliothek": "Library",
+        "Ressource": "Resource",
+        "Variablen": "Variables",
+        "Dokumentation": "Documentation",
+        "Metadaten": "Metadata",
+        "Suitevorbereitung": "Suite Setup",
+        "Suitenachbereitung": "Suite Teardown",
+        "Testvorbereitung": "Test Setup",
+        "Aufgabenvorbereitung": "Task Setup",
+        "Testnachbereitung": "Test Teardown",
+        "Aufgabennachbereitung": "Task Teardown",
+        "Testvorlage": "Test Template",
+        "Aufgabenvorlage": "Task Template",
+        "Testzeitlimit": "Test Timeout",
+        "Aufgabenzeitlimit": "Task Timeout",
+        "Testmarker": "Test Tags",
+        "Aufgabenmarker": "Task Tags",
+        "Schlüsselwortmarker": "Keyword Tags",
+        "Marker": "Tags",
+        "Vorbereitung": "Setup",
+        "Nachbereitung": "Teardown",
+        "Vorlage": "Template",
+        "Zeitlimit": "Timeout",
+        "Argumente": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Angenommen"
+        ],
+        "when": [
+          "Wenn"
+        ],
+        "then": [
+          "Dann"
+        ],
+        "and": [
+          "Und"
+        ],
+        "but": [
+          "Aber"
+        ]
+      }
+    },
+    "en": {
+      "name": "English",
+      "headers": {},
+      "settings": {},
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Given"
+        ],
+        "when": [
+          "When"
+        ],
+        "then": [
+          "Then"
+        ],
+        "and": [
+          "And"
+        ],
+        "but": [
+          "But"
+        ]
+      }
+    },
+    "es": {
+      "name": "Spanish",
+      "headers": {
+        "Configuraciones": "Settings",
+        "Casos de prueba": "Test Cases",
+        "Tareas": "Tasks",
+        "Palabras clave": "Keywords",
+        "Comentarios": "Comments"
+      },
+      "settings": {
+        "Biblioteca": "Library",
+        "Recursos": "Resource",
+        "Variable": "Variables",
+        "Nombre": "Name",
+        "Documentación": "Documentation",
+        "Metadatos": "Metadata",
+        "Configuración de la Suite": "Suite Setup",
+        "Desmontaje de la Suite": "Suite Teardown",
+        "Configuración de prueba": "Test Setup",
+        "Configuración de tarea": "Task Setup",
+        "Desmontaje de la prueba": "Test Teardown",
+        "Desmontaje de tareas": "Task Teardown",
+        "Plantilla de prueba": "Test Template",
+        "Plantilla de tareas": "Task Template",
+        "Tiempo de espera de la prueba": "Test Timeout",
+        "Tiempo de espera de las tareas": "Task Timeout",
+        "Etiquetas de la prueba": "Test Tags",
+        "Etiquetas de las tareas": "Task Tags",
+        "Etiquetas de palabras clave": "Keyword Tags",
+        "Etiquetas": "Tags",
+        "Configuración": "Setup",
+        "Desmontaje": "Teardown",
+        "Plantilla": "Template",
+        "Tiempo agotado": "Timeout",
+        "Argumentos": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Dado"
+        ],
+        "when": [
+          "Cuando"
+        ],
+        "then": [
+          "Entonces"
+        ],
+        "and": [
+          "Y"
+        ],
+        "but": [
+          "Pero"
+        ]
+      }
+    },
+    "fi": {
+      "name": "Finnish",
+      "headers": {
+        "Asetukset": "Settings",
+        "Muuttujat": "Variables",
+        "Testit": "Test Cases",
+        "Tehtävät": "Tasks",
+        "Avainsanat": "Keywords",
+        "Kommentit": "Comments"
+      },
+      "settings": {
+        "Kirjasto": "Library",
+        "Resurssi": "Resource",
+        "Muuttujat": "Variables",
+        "Nimi": "Name",
+        "Dokumentaatio": "Documentation",
+        "Metatiedot": "Metadata",
+        "Setin Alustus": "Suite Setup",
+        "Setin Alasajo": "Suite Teardown",
+        "Testin Alustus": "Test Setup",
+        "Tehtävän Alustus": "Task Setup",
+        "Testin Alasajo": "Test Teardown",
+        "Tehtävän Alasajo": "Task Teardown",
+        "Testin Malli": "Test Template",
+        "Tehtävän Malli": "Task Template",
+        "Testin Aikaraja": "Test Timeout",
+        "Tehtävän Aikaraja": "Task Timeout",
+        "Testin Tunnisteet": "Test Tags",
+        "Tehtävän Tunnisteet": "Task Tags",
+        "Avainsanan Tunnisteet": "Keyword Tags",
+        "Tunnisteet": "Tags",
+        "Alustus": "Setup",
+        "Alasajo": "Teardown",
+        "Malli": "Template",
+        "Aikaraja": "Timeout",
+        "Argumentit": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Oletetaan"
+        ],
+        "when": [
+          "Kun"
+        ],
+        "then": [
+          "Niin"
+        ],
+        "and": [
+          "Ja"
+        ],
+        "but": [
+          "Mutta"
+        ]
+      }
+    },
+    "fr": {
+      "name": "French",
+      "headers": {
+        "Paramètres": "Settings",
+        "Cas de test": "Test Cases",
+        "Tâches": "Tasks",
+        "Mots-clés": "Keywords",
+        "Commentaires": "Comments"
+      },
+      "settings": {
+        "Bibliothèque": "Library",
+        "Ressource": "Resource",
+        "Variable": "Variables",
+        "Nom": "Name",
+        "Méta-donnée": "Metadata",
+        "Mise en place de suite": "Suite Setup",
+        "Démontage de suite": "Suite Teardown",
+        "Mise en place de test": "Test Setup",
+        "Mise en place de tâche": "Task Setup",
+        "Démontage de test": "Task Teardown",
+        "Modèle de test": "Test Template",
+        "Modèle de tâche": "Task Template",
+        "Délai de test": "Test Timeout",
+        "Délai de tâche": "Task Timeout",
+        "Étiquette de test": "Test Tags",
+        "Étiquette de tâche": "Task Tags",
+        "Etiquette de mot-clé": "Keyword Tags",
+        "Étiquette": "Tags",
+        "Mise en place": "Setup",
+        "Démontage": "Teardown",
+        "Modèle": "Template",
+        "Délai d'attente": "Timeout"
+      },
+      "aliases": {
+        "Unités de test": "Test Cases"
+      },
+      "prefixes": {
+        "given": [
+          "Étant donné",
+          "Étant donné que",
+          "Étant donné qu'",
+          "Soit",
+          "Sachant que",
+          "Sachant qu'",
+          "Sachant",
+          "Etant donné",
+          "Etant donné que",
+          "Etant donné qu'",
+          "Etant donnée",
+          "Etant données"
+        ],
+        "when": [
+          "Lorsque",
+          "Quand",
+          "Lorsqu'"
+        ],
+        "then": [
+          "Alors",
+          "Donc"
+        ],
+        "and": [
+          "Et",
+          "Et que",
+          "Et qu'"
+        ],
+        "but": [
+          "Mais",
+          "Mais que",
+          "Mais qu'"
+        ]
+      }
+    },
+    "hi": {
+      "name": "Hindi",
+      "headers": {
+        "स्थापना": "Settings",
+        "चर": "Variables",
+        "नियत कार्य प्रवेशिका": "Test Cases",
+        "कार्य प्रवेशिका": "Tasks",
+        "कुंजीशब्द": "Keywords",
+        "टिप्पणी": "Comments"
+      },
+      "settings": {
+        "कोड़ प्रतिबिंब संग्रह": "Library",
+        "संसाधन": "Resource",
+        "चर": "Variables",
+        "प्रलेखन": "Documentation",
+        "अधि-आंकड़ा": "Metadata",
+        "जांच की शुरुवात": "Suite Setup",
+        "परीक्षण कार्य अंत": "Task Teardown",
+        "परीक्षण कार्य प्रारंभ": "Task Setup",
+        "परीक्षण ढांचा": "Task Template",
+        "परीक्षण कार्य समय समाप्त": "Test Timeout",
+        "कार्य समयबाह्य": "Task Timeout",
+        "जाँचका उपनाम": "Test Tags",
+        "कार्यका उपनाम": "Task Tags",
+        "कुंजीशब्द का उपनाम": "Keyword Tags",
+        "निशान": "Tags",
+        "व्यवस्थापना": "Setup",
+        "विमोचन": "Teardown",
+        "साँचा": "Template",
+        "समय समाप्त": "Timeout",
+        "प्राचल": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "दिया हुआ"
+        ],
+        "when": [
+          "जब"
+        ],
+        "then": [
+          "तब"
+        ],
+        "and": [
+          "और"
+        ],
+        "but": [
+          "परंतु"
+        ]
+      }
+    },
+    "it": {
+      "name": "Italian",
+      "headers": {
+        "Impostazioni": "Settings",
+        "Variabili": "Variables",
+        "Casi Di Test": "Test Cases",
+        "Attività": "Tasks",
+        "Parole Chiave": "Keywords",
+        "Commenti": "Comments"
+      },
+      "settings": {
+        "Libreria": "Library",
+        "Risorsa": "Resource",
+        "Variabile": "Variables",
+        "Nome": "Name",
+        "Documentazione": "Documentation",
+        "Metadati": "Metadata",
+        "Configurazione Suite": "Suite Setup",
+        "Distruzione Suite": "Suite Teardown",
+        "Configurazione Test": "Test Setup",
+        "Configurazione Attività": "Task Setup",
+        "Distruzione Test": "Test Teardown",
+        "Distruzione Attività": "Task Teardown",
+        "Modello Test": "Test Template",
+        "Modello Attività": "Task Template",
+        "Timeout Test": "Test Timeout",
+        "Timeout Attività": "Task Timeout",
+        "Tag Del Test": "Test Tags",
+        "Tag Attività": "Task Tags",
+        "Tag Parola Chiave": "Keyword Tags",
+        "Tag": "Tags",
+        "Configurazione": "Setup",
+        "Distruzione": "Teardown",
+        "Parametri": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Dato"
+        ],
+        "when": [
+          "Quando"
+        ],
+        "then": [
+          "Allora"
+        ],
+        "and": [
+          "E"
+        ],
+        "but": [
+          "Ma"
+        ]
+      }
+    },
+    "ja": {
+      "name": "Japanese",
+      "headers": {
+        "設定": "Settings",
+        "変数": "Variables",
+        "テスト ケース": "Test Cases",
+        "タスク": "Tasks",
+        "キーワード": "Keywords",
+        "コメント": "Comments"
+      },
+      "settings": {
+        "ライブラリ": "Library",
+        "リソース": "Resource",
+        "変数": "Variables",
+        "名前": "Name",
+        "ドキュメント": "Documentation",
+        "メタデータ": "Metadata",
+        "スイート セットアップ": "Suite Setup",
+        "スイート ティアダウン": "Suite Teardown",
+        "テスト セットアップ": "Test Setup",
+        "タスク セットアップ": "Task Setup",
+        "テスト ティアダウン": "Test Teardown",
+        "タスク ティアダウン": "Task Teardown",
+        "テスト テンプレート": "Test Template",
+        "タスク テンプレート": "Task Template",
+        "テスト タイムアウト": "Test Timeout",
+        "タスク タイムアウト": "Task Timeout",
+        "テスト タグ": "Test Tags",
+        "タスク タグ": "Task Tags",
+        "キーワード タグ": "Keyword Tags",
+        "タグ": "Tags",
+        "セットアップ": "Setup",
+        "ティアダウン": "Teardown",
+        "テンプレート": "Template",
+        "タイムアウト": "Timeout",
+        "引数": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "仮定",
+          "指定",
+          "前提条件"
+        ],
+        "when": [
+          "条件",
+          "次の場合",
+          "もし",
+          "実行条件"
+        ],
+        "then": [
+          "アクション",
+          "その時",
+          "動作"
+        ],
+        "and": [
+          "および",
+          "及び",
+          "かつ",
+          "且つ",
+          "ならびに",
+          "並びに",
+          "そして",
+          "それから"
+        ],
+        "but": [
+          "ただし",
+          "但し"
+        ]
+      }
+    },
+    "ko": {
+      "name": "Korean",
+      "headers": {
+        "설정": "Settings",
+        "변수": "Variables",
+        "테스트 사례": "Test Cases",
+        "작업": "Tasks",
+        "키워드": "Keywords",
+        "의견": "Comments"
+      },
+      "settings": {
+        "라이브러리": "Library",
+        "자료": "Resource",
+        "변수": "Variables",
+        "이름": "Name",
+        "문서": "Documentation",
+        "메타데이터": "Metadata",
+        "스위트 설정": "Suite Setup",
+        "스위트 중단": "Suite Teardown",
+        "테스트 설정": "Test Setup",
+        "작업 설정": "Task Setup",
+        "테스트 중단": "Test Teardown",
+        "작업 중단": "Task Teardown",
+        "테스트 템플릿": "Test Template",
+        "작업 템플릿": "Task Template",
+        "테스트 시간 초과": "Test Timeout",
+        "작업 시간 초과": "Task Timeout",
+        "테스트 태그": "Test Tags",
+        "작업 태그": "Task Tags",
+        "키워드 태그": "Keyword Tags",
+        "태그": "Tags",
+        "설정": "Setup",
+        "중단": "Teardown",
+        "템플릿": "Template",
+        "시간 초과": "Timeout",
+        "주장": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "주어진"
+        ],
+        "when": [
+          "때"
+        ],
+        "then": [
+          "보다"
+        ],
+        "and": [
+          "그리고"
+        ],
+        "but": [
+          "하지만"
+        ]
+      }
+    },
+    "nl": {
+      "name": "Dutch",
+      "headers": {
+        "Instellingen": "Settings",
+        "Variabelen": "Variables",
+        "Testgevallen": "Test Cases",
+        "Taken": "Tasks",
+        "Actiewoorden": "Keywords",
+        "Opmerkingen": "Comments"
+      },
+      "settings": {
+        "Bibliotheek": "Library",
+        "Variabele": "Variables",
+        "Naam": "Name",
+        "Documentatie": "Documentation",
+        "Suitevoorbereiding": "Suite Setup",
+        "Suite-afronding": "Suite Teardown",
+        "Testvoorbereiding": "Test Setup",
+        "Taakvoorbereiding": "Task Setup",
+        "Testafronding": "Test Teardown",
+        "Taakafronding": "Task Teardown",
+        "Testsjabloon": "Test Template",
+        "Taaksjabloon": "Task Template",
+        "Testtijdslimiet": "Test Timeout",
+        "Taaktijdslimiet": "Task Timeout",
+        "Testlabels": "Test Tags",
+        "Taaklabels": "Task Tags",
+        "Actiewoordlabels": "Keyword Tags",
+        "Labels": "Tags",
+        "Voorbereiding": "Setup",
+        "Afronding": "Teardown",
+        "Sjabloon": "Template",
+        "Tijdslimiet": "Timeout",
+        "Parameters": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Stel",
+          "Gegeven"
+        ],
+        "when": [
+          "Als"
+        ],
+        "then": [
+          "Dan"
+        ],
+        "and": [
+          "En"
+        ],
+        "but": [
+          "Maar"
+        ]
+      }
+    },
+    "pl": {
+      "name": "Polish",
+      "headers": {
+        "Ustawienia": "Settings",
+        "Zmienne": "Variables",
+        "Przypadki Testowe": "Test Cases",
+        "Zadania": "Tasks",
+        "Słowa Kluczowe": "Keywords",
+        "Komentarze": "Comments"
+      },
+      "settings": {
+        "Biblioteka": "Library",
+        "Zasób": "Resource",
+        "Zmienne": "Variables",
+        "Nazwa": "Name",
+        "Dokumentacja": "Documentation",
+        "Metadane": "Metadata",
+        "Inicjalizacja Zestawu": "Suite Setup",
+        "Ukończenie Zestawu": "Suite Teardown",
+        "Inicjalizacja Testu": "Test Setup",
+        "Inicjalizacja Zadania": "Task Setup",
+        "Ukończenie Testu": "Test Teardown",
+        "Ukończenie Zadania": "Task Teardown",
+        "Szablon Testu": "Test Template",
+        "Szablon Zadania": "Task Template",
+        "Limit Czasowy Testu": "Test Timeout",
+        "Limit Czasowy Zadania": "Task Timeout",
+        "Znaczniki Testu": "Test Tags",
+        "Znaczniki Zadania": "Task Tags",
+        "Znaczniki Słowa Kluczowego": "Keyword Tags",
+        "Znaczniki": "Tags",
+        "Inicjalizacja": "Setup",
+        "Ukończenie": "Teardown",
+        "Szablon": "Template",
+        "Limit Czasowy": "Timeout",
+        "Argumenty": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Zakładając",
+          "Zakładając, że",
+          "Mając"
+        ],
+        "when": [
+          "Jeżeli",
+          "Jeśli",
+          "Gdy",
+          "Kiedy"
+        ],
+        "then": [
+          "Wtedy"
+        ],
+        "and": [
+          "Oraz",
+          "I"
+        ],
+        "but": [
+          "Ale"
+        ]
+      }
+    },
+    "pt": {
+      "name": "Portuguese",
+      "headers": {
+        "Definições": "Settings",
+        "Variáveis": "Variables",
+        "Casos de Teste": "Test Cases",
+        "Tarefas": "Tasks",
+        "Palavras-Chave": "Keywords",
+        "Comentários": "Comments"
+      },
+      "settings": {
+        "Biblioteca": "Library",
+        "Recurso": "Resource",
+        "Variável": "Variables",
+        "Nome": "Name",
+        "Documentação": "Documentation",
+        "Metadados": "Metadata",
+        "Inicialização de Suíte": "Suite Setup",
+        "Finalização de Suíte": "Suite Teardown",
+        "Inicialização de Teste": "Test Setup",
+        "Inicialização de Tarefa": "Task Setup",
+        "Finalização de Teste": "Test Teardown",
+        "Finalização de Tarefa": "Task Teardown",
+        "Modelo de Teste": "Test Template",
+        "Modelo de Tarefa": "Task Template",
+        "Tempo Limite de Teste": "Test Timeout",
+        "Tempo Limite de Tarefa": "Task Timeout",
+        "Etiquetas de Testes": "Test Tags",
+        "Etiquetas de Tarefas": "Task Tags",
+        "Etiquetas de Palavras-Chave": "Keyword Tags",
+        "Etiquetas": "Tags",
+        "Inicialização": "Setup",
+        "Finalização": "Teardown",
+        "Modelo": "Template",
+        "Tempo Limite": "Timeout",
+        "Argumentos": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Dado"
+        ],
+        "when": [
+          "Quando"
+        ],
+        "then": [
+          "Então"
+        ],
+        "and": [
+          "E"
+        ],
+        "but": [
+          "Mas"
+        ]
+      }
+    },
+    "pt-BR": {
+      "name": "Brazilian Portuguese",
+      "headers": {
+        "Configurações": "Settings",
+        "Variáveis": "Variables",
+        "Casos de Teste": "Test Cases",
+        "Tarefas": "Tasks",
+        "Palavras-Chave": "Keywords",
+        "Comentários": "Comments"
+      },
+      "settings": {
+        "Biblioteca": "Library",
+        "Recurso": "Resource",
+        "Variável": "Variables",
+        "Nome": "Name",
+        "Documentação": "Documentation",
+        "Metadados": "Metadata",
+        "Configuração da Suíte": "Suite Setup",
+        "Finalização de Suíte": "Suite Teardown",
+        "Inicialização de Teste": "Test Setup",
+        "Inicialização de Tarefa": "Task Setup",
+        "Finalização de Teste": "Test Teardown",
+        "Finalização de Tarefa": "Task Teardown",
+        "Modelo de Teste": "Test Template",
+        "Modelo de Tarefa": "Task Template",
+        "Tempo Limite de Teste": "Test Timeout",
+        "Tempo Limite de Tarefa": "Task Timeout",
+        "Etiquetas": "Tags",
+        "Inicialização": "Setup",
+        "Finalização": "Teardown",
+        "Modelo": "Template",
+        "Tempo Limite": "Timeout",
+        "Argumentos": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Dado"
+        ],
+        "when": [
+          "Quando"
+        ],
+        "then": [
+          "Então"
+        ],
+        "and": [
+          "E"
+        ],
+        "but": [
+          "Mas"
+        ]
+      }
+    },
+    "ro": {
+      "name": "Romanian",
+      "headers": {
+        "Setari": "Settings",
+        "Variabile": "Variables",
+        "Cazuri De Test": "Test Cases",
+        "Sarcini": "Tasks",
+        "Cuvinte Cheie": "Keywords",
+        "Comentarii": "Comments"
+      },
+      "settings": {
+        "Librarie": "Library",
+        "Resursa": "Resource",
+        "Variabila": "Variables",
+        "Nume": "Name",
+        "Documentatie": "Documentation",
+        "Metadate": "Metadata",
+        "Configurare De Suita": "Suite Setup",
+        "Configurare De Intrerupere": "Suite Teardown",
+        "Setare De Test": "Test Setup",
+        "Configuarare activitate": "Task Setup",
+        "Inrerupere De Test": "Test Teardown",
+        "Intrerupere activitate": "Task Teardown",
+        "Sablon De Test": "Test Template",
+        "Sablon de activitate": "Task Template",
+        "Timp Expirare Test": "Test Timeout",
+        "Timp de expirare activitate": "Task Timeout",
+        "Taguri De Test": "Test Tags",
+        "Etichete activitate": "Task Tags",
+        "Etichete metode": "Keyword Tags",
+        "Etichete": "Tags",
+        "Setare": "Setup",
+        "Intrerupere": "Teardown",
+        "Sablon": "Template",
+        "Expirare": "Timeout",
+        "Argumente": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Fie ca"
+        ],
+        "when": [
+          "Cand"
+        ],
+        "then": [
+          "Atunci"
+        ],
+        "and": [
+          "Si"
+        ],
+        "but": [
+          "Dar"
+        ]
+      }
+    },
+    "ru": {
+      "name": "Russian",
+      "headers": {
+        "Настройки": "Settings",
+        "Переменные": "Variables",
+        "Заголовки тестов": "Test Cases",
+        "Задача": "Tasks",
+        "Ключевые слова": "Keywords",
+        "Комментарии": "Comments"
+      },
+      "settings": {
+        "Библиотека": "Library",
+        "Ресурс": "Resource",
+        "Переменные": "Variables",
+        "Документация": "Documentation",
+        "Метаданные": "Metadata",
+        "Инициализация комплекта тестов": "Suite Setup",
+        "Завершение комплекта тестов": "Suite Teardown",
+        "Инициализация теста": "Test Setup",
+        "Инициализация задания": "Task Setup",
+        "Завершение теста": "Test Teardown",
+        "Завершение задания": "Task Teardown",
+        "Шаблон теста": "Test Template",
+        "Шаблон задания": "Task Template",
+        "Лимит выполнения теста": "Test Timeout",
+        "Лимит задания": "Task Timeout",
+        "Теги тестов": "Test Tags",
+        "Метки заданий": "Task Tags",
+        "Метки ключевых слов": "Keyword Tags",
+        "Метки": "Tags",
+        "Инициализация": "Setup",
+        "Завершение": "Teardown",
+        "Шаблон": "Template",
+        "Лимит": "Timeout",
+        "Аргументы": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Дано"
+        ],
+        "when": [
+          "Когда"
+        ],
+        "then": [
+          "Тогда"
+        ],
+        "and": [
+          "И"
+        ],
+        "but": [
+          "Но"
+        ]
+      }
+    },
+    "sv": {
+      "name": "Swedish",
+      "headers": {
+        "Inställningar": "Settings",
+        "Variabler": "Variables",
+        "Testfall": "Test Cases",
+        "Taskar": "Tasks",
+        "Nyckelord": "Keywords",
+        "Kommentarer": "Comments"
+      },
+      "settings": {
+        "Bibliotek": "Library",
+        "Resurs": "Resource",
+        "Variabel": "Variables",
+        "Namn": "Name",
+        "Dokumentation": "Documentation",
+        "Svit konfigurering": "Suite Setup",
+        "Svit nedrivning": "Suite Teardown",
+        "Test konfigurering": "Test Setup",
+        "Task konfigurering": "Task Setup",
+        "Test nedrivning": "Test Teardown",
+        "Task nedrivning": "Task Teardown",
+        "Test mall": "Test Template",
+        "Task mall": "Task Template",
+        "Test timeout": "Test Timeout",
+        "Task timeout": "Task Timeout",
+        "Test taggar": "Test Tags",
+        "Arbetsuppgift taggar": "Task Tags",
+        "Nyckelord taggar": "Keyword Tags",
+        "Taggar": "Tags",
+        "Konfigurering": "Setup",
+        "Nedrivning": "Teardown",
+        "Mall": "Template",
+        "Argument": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Givet"
+        ],
+        "when": [
+          "När"
+        ],
+        "then": [
+          "Då"
+        ],
+        "and": [
+          "Och"
+        ],
+        "but": [
+          "Men"
+        ]
+      }
+    },
+    "th": {
+      "name": "Thai",
+      "headers": {
+        "การตั้งค่า": "Settings",
+        "กำหนดตัวแปร": "Variables",
+        "การทดสอบ": "Test Cases",
+        "งาน": "Tasks",
+        "คำสั่งเพิ่มเติม": "Keywords",
+        "คำอธิบาย": "Comments"
+      },
+      "settings": {
+        "ชุดคำสั่งที่ใช้": "Library",
+        "ไฟล์ที่ใช้": "Resource",
+        "ชุดตัวแปร": "Variables",
+        "เอกสาร": "Documentation",
+        "รายละเอียดเพิ่มเติม": "Metadata",
+        "กำหนดค่าเริ่มต้นของชุดการทดสอบ": "Suite Setup",
+        "คืนค่าของชุดการทดสอบ": "Suite Teardown",
+        "กำหนดค่าเริ่มต้นของการทดสอบ": "Test Setup",
+        "กำหนดค่าเริ่มต้นของงาน": "Task Setup",
+        "คืนค่าของการทดสอบ": "Test Teardown",
+        "คืนค่าของงาน": "Task Teardown",
+        "โครงสร้างของการทดสอบ": "Test Template",
+        "โครงสร้างของงาน": "Task Template",
+        "เวลารอของการทดสอบ": "Test Timeout",
+        "เวลารอของงาน": "Task Timeout",
+        "กลุ่มของการทดสอบ": "Test Tags",
+        "กลุ่มของงาน": "Task Tags",
+        "กลุ่มของคำสั่งเพิ่มเติม": "Keyword Tags",
+        "กลุ่ม": "Tags",
+        "กำหนดค่าเริ่มต้น": "Setup",
+        "คืนค่า": "Teardown",
+        "โครงสร้าง": "Template",
+        "หมดเวลา": "Timeout",
+        "ค่าที่ส่งเข้ามา": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "กำหนดให้"
+        ],
+        "when": [
+          "เมื่อ"
+        ],
+        "then": [
+          "ดังนั้น"
+        ],
+        "and": [
+          "และ"
+        ],
+        "but": [
+          "แต่"
+        ]
+      }
+    },
+    "tr": {
+      "name": "Turkish",
+      "headers": {
+        "Ayarlar": "Settings",
+        "Değişkenler": "Variables",
+        "Test Durumları": "Test Cases",
+        "Görevler": "Tasks",
+        "Anahtar Kelimeler": "Keywords",
+        "Yorumlar": "Comments"
+      },
+      "settings": {
+        "Kütüphane": "Library",
+        "Kaynak": "Resource",
+        "Değişkenler": "Variables",
+        "Dokümantasyon": "Documentation",
+        "Üstveri": "Metadata",
+        "Takım Kurulumu": "Suite Setup",
+        "Takım Bitişi": "Suite Teardown",
+        "Test Kurulumu": "Test Setup",
+        "Görev Kurulumu": "Task Setup",
+        "Test Bitişi": "Test Teardown",
+        "Görev Bitişi": "Task Teardown",
+        "Test Taslağı": "Test Template",
+        "Görev Taslağı": "Task Template",
+        "Test Zaman Aşımı": "Test Timeout",
+        "Görev Zaman Aşımı": "Task Timeout",
+        "Test Etiketleri": "Test Tags",
+        "Görev Etiketleri": "Task Tags",
+        "Anahtar Kelime Etiketleri": "Keyword Tags",
+        "Etiketler": "Tags",
+        "Kurulum": "Setup",
+        "Bitiş": "Teardown",
+        "Taslak": "Template",
+        "Zaman Aşımı": "Timeout",
+        "Argümanlar": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Diyelim ki"
+        ],
+        "when": [
+          "Eğer ki"
+        ],
+        "then": [
+          "O zaman"
+        ],
+        "and": [
+          "Ve"
+        ],
+        "but": [
+          "Ancak"
+        ]
+      }
+    },
+    "uk": {
+      "name": "Ukrainian",
+      "headers": {
+        "Налаштування": "Settings",
+        "Змінні": "Variables",
+        "Тест-кейси": "Test Cases",
+        "Завдань": "Tasks",
+        "Ключових слова": "Keywords",
+        "Коментарів": "Comments"
+      },
+      "settings": {
+        "Бібліотека": "Library",
+        "Ресурс": "Resource",
+        "Змінна": "Variables",
+        "Документація": "Documentation",
+        "Метадані": "Metadata",
+        "Налаштування Suite": "Suite Setup",
+        "Розбірка Suite": "Suite Teardown",
+        "Налаштування тесту": "Test Setup",
+        "Налаштування завдання": "Task Setup",
+        "Розбирання тестy": "Test Teardown",
+        "Розбір завдання": "Task Teardown",
+        "Тестовий шаблон": "Test Template",
+        "Шаблон завдання": "Task Template",
+        "Час тестування": "Test Timeout",
+        "Час очікування завдання": "Task Timeout",
+        "Тестові теги": "Test Tags",
+        "Теги завдань": "Task Tags",
+        "Теги ключових слів": "Keyword Tags",
+        "Теги": "Tags",
+        "Встановлення": "Setup",
+        "Cпростовувати пункт за пунктом": "Teardown",
+        "Шаблон": "Template",
+        "Час вийшов": "Timeout",
+        "Аргументи": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Дано"
+        ],
+        "when": [
+          "Коли"
+        ],
+        "then": [
+          "Тоді"
+        ],
+        "and": [
+          "Та"
+        ],
+        "but": [
+          "Але"
+        ]
+      }
+    },
+    "vi": {
+      "name": "Vietnamese",
+      "headers": {
+        "Cài Đặt": "Settings",
+        "Các biến số": "Variables",
+        "Các kịch bản kiểm thử": "Test Cases",
+        "Các nghiệm vụ": "Tasks",
+        "Các từ khóa": "Keywords",
+        "Các chú thích": "Comments"
+      },
+      "settings": {
+        "Thư viện": "Library",
+        "Tài nguyên": "Resource",
+        "Biến số": "Variables",
+        "Tên": "Name",
+        "Tài liệu hướng dẫn": "Documentation",
+        "Dữ liệu tham chiếu": "Metadata",
+        "Tiền thiết lập bộ kịch bản kiểm thử": "Suite Setup",
+        "Hậu thiết lập bộ kịch bản kiểm thử": "Suite Teardown",
+        "Tiền thiết lập kịch bản kiểm thử": "Test Setup",
+        "Tiền thiểt lập nhiệm vụ": "Task Setup",
+        "Hậu thiết lập kịch bản kiểm thử": "Test Teardown",
+        "Hậu thiết lập nhiệm vụ": "Task Teardown",
+        "Mẫu kịch bản kiểm thử": "Test Template",
+        "Mẫu nhiễm vụ": "Task Template",
+        "Thời gian chờ kịch bản kiểm thử": "Test Timeout",
+        "Thời gian chờ nhiệm vụ": "Task Timeout",
+        "Các nhãn kịch bản kiểm thử": "Test Tags",
+        "Các nhãn nhiệm vụ": "Task Tags",
+        "Các từ khóa nhãn": "Keyword Tags",
+        "Các thẻ": "Tags",
+        "Tiền thiết lập": "Setup",
+        "Hậu thiết lập": "Teardown",
+        "Mẫu": "Template",
+        "Thời gian chờ": "Timeout",
+        "Các đối số": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "Đã cho"
+        ],
+        "when": [
+          "Khi"
+        ],
+        "then": [
+          "Thì"
+        ],
+        "and": [
+          "Và"
+        ],
+        "but": [
+          "Nhưng"
+        ]
+      }
+    },
+    "zh-CN": {
+      "name": "Chinese Simplified",
+      "headers": {
+        "设置": "Settings",
+        "变量": "Variables",
+        "用例": "Test Cases",
+        "任务": "Tasks",
+        "关键字": "Keywords",
+        "备注": "Comments"
+      },
+      "settings": {
+        "程序库": "Library",
+        "资源文件": "Resource",
+        "变量文件": "Variables",
+        "说明": "Documentation",
+        "元数据": "Metadata",
+        "用例集启程": "Suite Setup",
+        "用例集终程": "Suite Teardown",
+        "用例启程": "Test Setup",
+        "任务启程": "Task Setup",
+        "用例终程": "Test Teardown",
+        "任务终程": "Task Teardown",
+        "用例模板": "Test Template",
+        "任务模板": "Task Template",
+        "用例超时": "Test Timeout",
+        "任务超时": "Task Timeout",
+        "用例标签": "Test Tags",
+        "任务标签": "Task Tags",
+        "关键字标签": "Keyword Tags",
+        "标签": "Tags",
+        "启程": "Setup",
+        "终程": "Teardown",
+        "模板": "Template",
+        "超时": "Timeout",
+        "参数": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "假定"
+        ],
+        "when": [
+          "当"
+        ],
+        "then": [
+          "那么"
+        ],
+        "and": [
+          "并且"
+        ],
+        "but": [
+          "但是"
+        ]
+      }
+    },
+    "zh-TW": {
+      "name": "Chinese Traditional",
+      "headers": {
+        "設置": "Settings",
+        "變量": "Variables",
+        "案例": "Test Cases",
+        "任務": "Tasks",
+        "關鍵字": "Keywords",
+        "備註": "Comments"
+      },
+      "settings": {
+        "函式庫": "Library",
+        "資源文件": "Resource",
+        "變量文件": "Variables",
+        "說明": "Documentation",
+        "元數據": "Metadata",
+        "測試套啟程": "Suite Setup",
+        "測試套終程": "Suite Teardown",
+        "測試啟程": "Test Setup",
+        "任務啟程": "Task Setup",
+        "測試終程": "Test Teardown",
+        "任務終程": "Task Teardown",
+        "測試模板": "Test Template",
+        "任務模板": "Task Template",
+        "測試逾時": "Test Timeout",
+        "任務逾時": "Task Timeout",
+        "測試標籤": "Test Tags",
+        "任務標籤": "Task Tags",
+        "關鍵字標籤": "Keyword Tags",
+        "標籤": "Tags",
+        "啟程": "Setup",
+        "終程": "Teardown",
+        "模板": "Template",
+        "逾時": "Timeout",
+        "参数": "Arguments"
+      },
+      "aliases": {},
+      "prefixes": {
+        "given": [
+          "假定"
+        ],
+        "when": [
+          "當"
+        ],
+        "then": [
+          "那麼"
+        ],
+        "and": [
+          "並且"
+        ],
+        "but": [
+          "但是"
+        ]
+      }
+    }
+  }
+}

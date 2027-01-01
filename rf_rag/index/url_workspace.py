@@ -21,6 +21,10 @@ _lock = Lock()
 _MARKER = ".rf-rag-source"
 
 
+class NoSources(ValueError):
+    """A valid archive contained no supported sources."""
+
+
 def _safe_path(name: str) -> PurePosixPath:
     parts = name.rstrip("/").split("/")
     for part in parts:
@@ -31,7 +35,7 @@ def _safe_path(name: str) -> PurePosixPath:
     return PurePosixPath(*parts)
 
 
-def _write_archive(data: bytes, root: Path, *, suffixes=RF_SUFFIXES) -> None:
+def _write_archive(data: bytes, root: Path, *, suffixes=RF_SUFFIXES, names=()) -> None:
     seen = set()
     try:
         with ZipFile(BytesIO(data)) as archive:
@@ -42,7 +46,7 @@ def _write_archive(data: bytes, root: Path, *, suffixes=RF_SUFFIXES) -> None:
                 path = _safe_path(member.orig_filename)
                 if stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1:
                     raise ValueError("Links and encrypted ZIP entries are not supported.")
-                if member.is_dir() or path.suffix.lower() not in suffixes:
+                if member.is_dir() or (path.suffix.lower() not in suffixes and path.name not in names):
                     continue
                 if DEFAULT_EXCLUDES.intersection(path.parts):
                     continue
@@ -59,7 +63,7 @@ def _write_archive(data: bytes, root: Path, *, suffixes=RF_SUFFIXES) -> None:
     except (BadZipFile, ZlibError, NotImplementedError, FileExistsError, EOFError) as exc:
         raise ValueError("Invalid ZIP archive.") from exc
     if not seen:
-        raise ValueError("No Robot Framework sources found in the ZIP archive.")
+        raise NoSources("No Robot Framework sources found in the ZIP archive.")
 
 
 
@@ -75,7 +79,9 @@ def import_workspace(url: str, cache: Path):
         stage = Path(tmp) / "new"
         stage.mkdir()
         if name.suffix.lower() == ".zip":
-            _write_archive(data, stage)
+            from rf_rag.analysis.profiles import MANIFESTS
+            _write_archive(data, stage, suffixes=RF_SUFFIXES | {".feature", ".libspec", ".xml", ".json"},
+                           names=MANIFESTS)
         else:
             if not data:
                 raise ValueError("Empty remote file.")

@@ -13,10 +13,15 @@ from rf_rag.fs.file_walker import DEFAULT_TYPES
 RF_SUFFIXES = {suffix for group in DEFAULT_TYPES.values() for suffix in group}
 MAX_DOWNLOAD = 16 * 1024 * 1024
 MAX_REDIRECTS = 3
+MARKETSQUARE = "https://api.github.com/orgs/MarketSquare/repos"
 
 
 class DownloadError(Exception):
     """The source could not be fetched over verified HTTPS."""
+
+
+class RemoteNotFound(DownloadError):
+    """The public source returned HTTP 404."""
 
 
 def validate_url(url: str, *, require_suffix: bool = True, extra_suffixes: frozenset[str] = frozenset()) -> str:
@@ -68,26 +73,36 @@ def _connect(host: str) -> http.client.HTTPSConnection:
 
 
 
-def download(url: str, *, extra_suffixes: frozenset[str] = frozenset()) -> bytes:
+def download(url: str, *, extra_suffixes: frozenset[str] = frozenset(),
+             require_suffix: bool = True, market_page: int = 0) -> bytes:
     """Never use proxies, implicit credentials or unvalidated redirect targets."""
-    validate_url(url, extra_suffixes=extra_suffixes)
+    validate_url(url, extra_suffixes=extra_suffixes, require_suffix=require_suffix)
+    if market_page and (url != MARKETSQUARE or not 1 <= market_page <= 5):
+        raise ValueError("Invalid MarketSquare page.")
     deadline = time.monotonic() + 60
     try:
         for _ in range(MAX_REDIRECTS + 1):
             target = urlsplit(url)
             conn = _connect(target.hostname)
             try:
-                conn.request("GET", target.path or "/", headers={
+                path = target.path or "/"
+                if market_page:
+                    path += f"?per_page=100&page={market_page}"
+                conn.request("GET", path, headers={
                     "User-Agent": "RF-RAG", "Accept-Encoding": "identity",
                 })
                 response = conn.getresponse()
                 if response.status in (301, 302, 303, 307, 308):
+                    if market_page:
+                        raise DownloadError("Unexpected MarketSquare redirect.")
                     location = response.getheader("Location")
                     if not location:
                         raise DownloadError("Redirect without a destination.")
                     # Archive services may redirect a .zip URL to an extensionless download.
                     url = validate_url(urljoin(url, location), require_suffix=False)
                     continue
+                if response.status == 404:
+                    raise RemoteNotFound("Remote server returned HTTP 404.")
                 if response.status != 200:
                     raise DownloadError(f"Remote server returned HTTP {response.status}.")
                 if response.getheader("Content-Encoding", "identity").lower() != "identity":

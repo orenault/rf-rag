@@ -1,4 +1,5 @@
 {
+  "static_hint": "Statische Analyse: Signaturen prüfen",
   "menu": "Befehle",
   "index": "Lokalen Ordner indexieren",
   "url": "Öffentliche HTTPS-URL indexieren",
@@ -61,11 +62,23 @@
   "kind_all": "Alle Definitionen",
   "kind_local": "Lokale Keywords",
   "kind_library": "Katalog",
+  "kind_suite": "Suiten",
   "kind_testcase": "Tests",
   "all_libraries": "Alle Bibliotheken",
   "calls": "Aufrufe",
   "uses": "Verwendungen",
   "affected": "Betroffene Tests",
   "browse_keys": "Tippen zum Filtern · ↑↓ / Klick · Eingabe: öffnen · Bild↑↓: Seiten · F2: Typ · F3: Bibliothek · Esc: Ende",
-  "detail_keys": "↑↓ / Bild↑↓: scrollen · Esc: zurück zu den Ergebnissen"
+  "detail_keys": "↑↓ / Bild↑↓: scrollen · Esc: zurück zu den Ergebnissen",
+  "targetEnv": "Zielumgebung",
+  "env_installed": "Installiert",
+  "env_not_installed": "Nicht installiert",
+  "env_different_version": "Andere Version installiert",
+  "env_unknown": "Installation unbekannt",
+  "need_reuse": "Bereits im Projekt importiert",
+  "need_add_import": "Import bei Bedarf hinzufügen",
+  "need_install_declared": "Projektabhängigkeit installieren",
+  "need_add_dependency": "Neue Abhängigkeit",
+  "need_change_version": "Versionskompatibilität prüfen",
+  "need_verify_environment": "Zielumgebung prüfen"
 }

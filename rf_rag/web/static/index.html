@@ -6,9 +6,11 @@
   <title>RF-RAG</title>
   <link rel="stylesheet" href="/assets/style.css">
   <script src="/assets/mermaid.min.js" defer></script>
+  <script src="/assets/graph_layout.js" defer></script>
   <script src="/assets/graph.js" defer></script>
   <script src="/assets/sources.js" defer></script>
   <script src="/assets/directory.js" defer></script>
+  <script src="/assets/libraries.js" defer></script>
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
@@ -18,6 +20,7 @@
       <button data-tab="explore"></button>
       <button data-tab="graph"></button>
       <button data-tab="stats"></button>
+      <button data-tab="catalogs"></button>
       <button data-tab="sources"></button>
       <button data-tab="compare"></button>
       <button data-tab="features"></button>
@@ -41,6 +44,7 @@
         <div class="filter">
           <input type="search" id="query" autocomplete="off" maxlength="512">
           <div class="filter-pair"><select id="type"></select><select id="scope"></select></div>
+          <select id="filterVersion" hidden></select>
         </div>
         <div id="pager" class="pager"></div>
         <div id="rows"></div>
@@ -56,6 +60,11 @@
                  aria-controls="suggestions" maxlength="512" autocomplete="off">
           <div id="suggestions" role="listbox" hidden></div>
         </div>
+        <label><span data-copy="layout"></span><select id="layout">
+          <option value="calls" data-copy="byCalls"></option>
+          <option value="layers" data-copy="byLayers"></option>
+          <option value="auto" data-copy="automatic"></option>
+        </select></label>
         <label><span data-copy="direction"></span><select id="direction">
           <option value="both" data-copy="both"></option>
           <option value="in" data-copy="usages"></option>
@@ -68,11 +77,12 @@
           <button class="secondary" id="zoomOut" aria-label="Zoom −">−</button>
           <button class="secondary" id="fit" data-copy="fit"></button>
           <button class="secondary" id="zoomIn" aria-label="Zoom +">+</button>
-          <button class="secondary" id="exportGraph" data-copy="exportGraph"></button>
+          <button class="secondary" id="exportGraph"></button>
         </div>
       </div>
       <div class="card diagram">
-        <div class="legend"><span class="testcase" data-copy="testcase"></span>
+        <div class="legend"><span class="project" data-copy="projectLabel"></span>
+          <span class="suite" data-copy="suite"></span><span class="testcase" data-copy="testcase"></span>
           <span class="local" data-copy="local"></span><span class="library" data-copy="library"></span>
           <span class="current" data-copy="focus"></span><span data-copy="graphHint"></span>
         </div>
@@ -81,8 +91,20 @@
       </div>
     </section>
     <section id="stats" hidden></section>
+    <section id="catalogs" hidden></section>
     <section id="sources" hidden>
-      <div class="split import">
+      <div id="importScope" class="card fields" hidden></div>
+      <details class="card fields" id="guidePanel">
+        <summary data-copy="importGuide"></summary>
+        <form class="fields" id="guideForm">
+          <label><span data-copy="files"></span><input type="file" id="guideFile" accept=".md" required></label>
+          <label><span data-copy="guideSource"></span><input id="guideSource" type="url" maxlength="1024"></label>
+          <label><span data-copy="guideVersion"></span><input id="guideVersion" maxlength="24" placeholder="6.1.1"></label>
+          <p class="sub" data-copy="guideHint"></p>
+          <button class="primary" data-copy="importGuide"></button>
+        </form>
+      </details>
+      <div class="split import" id="importFields">
         <form class="card fields" id="importForm">
           <label><span data-copy="kind"></span><select id="kind">
             <option value="project" data-copy="projectImport"></option>
@@ -106,7 +128,7 @@
               <option value="branch" data-copy="branch"></option>
               <option value="tag">Tag</option><option value="commit">SHA</option>
             </select></label>
-            <label><span data-copy="ref"></span><input id="ref" value="main" maxlength="160"></label>
+            <label><span data-copy="ref"></span><input id="ref" maxlength="160" autocomplete="off"></label>
           </div>
           <div id="catalogFields" hidden>
             <label id="filePathField" hidden><span data-copy="filePath"></span>

@@ -8,7 +8,7 @@ import webbrowser
 import click
 import uvicorn
 
-from rf_rag.analysis.catalog import Bundle, from_json, load, save
+from rf_rag.analysis.catalog import Bundle, from_spec, load, save, read_bundle, _read
 from rf_rag.analysis.doctor import diagnose
 from rf_rag.analysis.migration import as_csv
 from rf_rag.analysis.workspace import workspace
@@ -50,7 +50,15 @@ def import_catalog(file, version, translation):
         if len(parts) != 3 or not all(parts):
             raise click.BadParameter("Use LANG:VERSION:FILE.", param_hint="--translation")
         bundles.append(Bundle(parts[0], parts[1], Path(parts[2])))
-    lib = from_json(file, version, tuple(bundles))
+    if file.suffix.lower() == ".json" and _read(file)[0].get("format") == "rf-rag/catalog-v1":
+        if version or bundles:
+            raise ValueError("Choose a single Libdoc for an override or translation.")
+        libs = read_bundle(file)
+        for lib in libs:
+            save(Settings().catalog_dir, lib)
+        emit([lib.summary() for lib in libs])
+        return
+    lib = from_spec(file, version, tuple(bundles))
     save(Settings().catalog_dir, lib)
     emit(lib.summary())
 
@@ -118,8 +126,12 @@ def doctor(root, demo, as_json, server, port):
 @click.option("--demo", is_flag=True, help="Use the packaged example instead of local data.")
 @click.option("--port", type=click.IntRange(1, 65535), default=8767, show_default=True)
 @click.option("--open/--no-open", "open_browser", default=True)
+@click.option("--target-python", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="Inspect this target venv, not the server's environment.")
+@click.option("--allow-libdoc", multiple=True,
+              help="Restrict explicit generation to a known name, standard, or NAME=PACKAGE. Repeat for more.")
 @checked
-def web(root, demo, port, open_browser):
+def web(root, demo, port, open_browser, target_python, allow_libdoc):
     from rf_rag.web.app import create_web
 
     if demo and root:
@@ -128,7 +140,12 @@ def web(root, demo, port, open_browser):
     def stop():
         server.should_exit = True
 
-    app = create_web(root or Path.cwd(), Settings(), demo=demo, stop=stop)
+    from rf_rag.analysis.acquisition import allowlist
+    if allow_libdoc and demo:
+        raise click.UsageError("The demo does not run Libdoc.")
+    allowlist(allow_libdoc)
+    config = Settings(**({"target_python": target_python} if target_python else {}))
+    app = create_web(root or Path.cwd(), config, demo=demo, stop=stop, allow_libdoc=allow_libdoc)
     url = f"http://127.0.0.1:{port}/"
     click.echo(url)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, ws="none"))

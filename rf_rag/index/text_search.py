@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from rf_rag.analysis.catalog import Catalog
+from rf_rag.analysis.graph import Graph
 from rf_rag.core.keyword_names import keyword_key
 from rf_rag.index.documents import build_keyword_documents, build_testcase_documents, document_record
 from rf_rag.index.metadata_builder import build_workspace_metadata
@@ -12,9 +12,9 @@ def matches_text(text: str | None, query: str) -> bool:
 
 
 def search_text(root: Path, query: str, limit: int, doc_type: str | None, *,
-                catalogs: list[Catalog] | None = None) -> list[dict]:
+                graph: Graph | None = None, installed_only: bool = False) -> list[dict]:
     """Read the selected workspace without opening Chroma or loading a model."""
-    workspace = build_workspace_metadata(root)
+    workspace = graph.metadata if graph else build_workspace_metadata(root)
     documents = []
     if doc_type in (None, "keyword"):
         documents.extend(build_keyword_documents(workspace))
@@ -39,10 +39,13 @@ def search_text(root: Path, query: str, limit: int, doc_type: str | None, *,
             "id": doc_id, "metadata": metadata, "content": doc.content, "match": match,
         })
 
-    if catalogs and doc_type in (None, "keyword"):
+    if graph and doc_type in (None, "keyword"):
         from rf_rag.analysis.graph import catalog_id
 
-        for lib in catalogs:
+        for lib in graph.catalogs:
+            info = graph.availability[lib.name.casefold(), lib.version]
+            if installed_only and info["installation"] != "installed":
+                continue
             for kw in lib.keywords:
                 labels = [kw.name, *(tr.name for tr in kw.translations)]
                 docs = [kw.doc, *(tr.doc for tr in kw.translations)]
@@ -54,8 +57,8 @@ def search_text(root: Path, query: str, limit: int, doc_type: str | None, *,
                     match = "documentation"
                 else:
                     continue
-                metadata = dict(type="keyword", kind="library", name=kw.name, parent=lib.name,
-                                version=lib.version, source=lib.source, documentation=kw.doc,
+                metadata = dict(type="keyword", kind="library", name=kw.name, parent=lib.name, availability=info,
+                                version=lib.version, origin=lib.origin, source=lib.source, documentation=kw.doc,
                                 arguments=list(kw.args), translations=[tr.model_dump() for tr in kw.translations])
                 matches[match].append(dict(id=catalog_id(lib, kw.key), metadata=metadata,
                                            content="\n".join(labels + docs), match=match))
@@ -63,6 +66,10 @@ def search_text(root: Path, query: str, limit: int, doc_type: str | None, *,
     hits = []
     for group in matches.values():
         hits.extend(sorted(group, key=lambda hit: (
+            {"reuse": 0, "add_import": 1, "verify_environment": 2, "install_declared": 3,
+             "change_version": 4, "add_dependency": 5}.get(
+                hit["metadata"].get("availability", {}).get("dependency_action"), 0),
+            hit["metadata"].get("origin") == "static",
             hit["metadata"]["name"].casefold(), hit["metadata"]["source"],
         )))
     return hits[:limit]

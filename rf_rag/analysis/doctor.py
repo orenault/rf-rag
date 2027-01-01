@@ -56,8 +56,21 @@ def diagnose(config, root=".", *, graph=None, demo=False, label=None):
         tests = sum(n["kind"] == "testcase" for n in graph.nodes.values())
         local = len(graph.steps)
         add("workspace", "ok" if local else "warning", label or graph.root)
-        add("definitions", "ok", f"{local - tests} KW · {tests} tests · {len(graph.scenarios)} Gherkin")
+        summary = f"{local - tests} KW · {tests} tests · {len(graph.bdd_tests)} RF BDD"
+        if graph.scenarios:
+            summary += f" · {len(graph.scenarios)} .feature"
+        add("definitions", "ok", summary)
         add("snapshots", "ok" if graph.catalogs else "optional", len(graph.catalogs))
+        if config.target_python and not demo:
+            target = graph.target
+            add("target_venv", "ok" if target.complete else "warning",
+                target.label or "No verified target venv.",
+                hint="Use the Python executable from the test venv, not the server's environment.")
+            for dep in graph.dependencies:
+                info = dep.get("availability", {})
+                if dep.get("sites") and info.get("installation") in {"different_version", "not_installed"}:
+                    add("target_dependency", "warning", f"{dep['name']} · {info['installation']}",
+                        hint="Check the target environment against the selected catalog and the project pins.")
         for name, pin in graph.versions.items():
             if not any(lib.version == pin for lib in graph.libraries.get(name, [])):
                 add("missing_version", "error", f"{name} {pin}")

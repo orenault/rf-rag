@@ -3,10 +3,11 @@ Discovery helpers for Robot Framework Python libraries.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, List
 import ast
+from hashlib import sha256
 
 
 # ---------------------------------------------------------------------------
@@ -19,6 +20,7 @@ class PythonKeyword:
     name: str
     lineno: int
     documentation: str | None = None
+    arguments: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -29,6 +31,7 @@ class PythonLibrary:
     library_name: str
     documentation: str | None
     keywords: List[PythonKeyword]
+    digest: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -44,12 +47,15 @@ def _is_library_base(base: ast.expr) -> bool:
     return False
 
 
+def _decorator_name(deco):
+    target = deco.func if isinstance(deco, ast.Call) else deco
+    return getattr(target, "id", getattr(target, "attr", ""))
+
+
 def _has_library_decorator(node: ast.ClassDef) -> bool:
     """Return True if class has @library decorator."""
     for deco in node.decorator_list:
-        if isinstance(deco, ast.Name) and deco.id == "library":
-            return True
-        if isinstance(deco, ast.Attribute) and deco.attr == "library":
+        if _decorator_name(deco) == "library":
             return True
     return False
 
@@ -57,9 +63,7 @@ def _has_library_decorator(node: ast.ClassDef) -> bool:
 def _has_keyword_decorator(node: ast.FunctionDef) -> bool:
     """Return True if function has @keyword decorator."""
     for deco in node.decorator_list:
-        if isinstance(deco, ast.Name) and deco.id == "keyword":
-            return True
-        if isinstance(deco, ast.Attribute) and deco.attr == "keyword":
+        if _decorator_name(deco) == "keyword":
             return True
     return False
 
@@ -77,25 +81,50 @@ def _is_library_class(node: ast.ClassDef) -> bool:
 def _has_keyword_methods(node: ast.ClassDef) -> bool:
     """Return True if class has at least one @keyword decorated method."""
     for child in node.body:
-        if isinstance(child, ast.FunctionDef) and _has_keyword_decorator(child):
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and _has_keyword_decorator(child):
             return True
     return False
 
 
-def _extract_keywords_from_class(node: ast.ClassDef) -> List[PythonKeyword]:
-    """Keyword = public function inside class."""
-    kws: List[PythonKeyword] = []
-
+def _extract_keywords(node):
+    """Static signatures are hints; they do not capture dynamic keyword APIs."""
+    kws = []
+    explicit = any(isinstance(d, ast.Call) and _decorator_name(d) == "library" and
+                   any(k.arg == "auto_keywords" and isinstance(k.value, ast.Constant)
+                       and k.value.value is False for k in d.keywords)
+                   for d in getattr(node, "decorator_list", []))
     for child in node.body:
-        if not isinstance(child, ast.FunctionDef):
+        if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-
-        if child.name.startswith("_"):
+        if child.name.startswith("_") or (explicit and not _has_keyword_decorator(child)):
             continue
-
-        doc = ast.get_docstring(child)
-        kws.append(PythonKeyword(name=child.name, lineno=child.lineno, documentation=doc))
-
+        if any(_decorator_name(d) == "not_keyword" for d in child.decorator_list):
+            continue
+        name = child.name
+        for deco in child.decorator_list:
+            if isinstance(deco, ast.Call) and _decorator_name(deco) == "keyword":
+                value = next((kw.value for kw in deco.keywords if kw.arg == "name"),
+                             deco.args[0] if deco.args else None)
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    name = value.value
+        args = child.args
+        positional = [*args.posonlyargs, *args.args]
+        defaults = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
+        signature = []
+        for i, (arg, default) in enumerate(zip(positional, defaults)):
+            if not (i == 0 and isinstance(node, ast.ClassDef) and arg.arg in {"self", "cls"}):
+                signature.append(ast.unparse(arg) + ("=" + ast.unparse(default) if default else ""))
+            if i + 1 == len(args.posonlyargs) and signature:
+                signature.append("/")
+        if args.vararg:
+            signature.append("*" + ast.unparse(args.vararg))
+        elif args.kwonlyargs:
+            signature.append("*")
+        for arg, default in zip(args.kwonlyargs, args.kw_defaults):
+            signature.append(ast.unparse(arg) + ("=" + ast.unparse(default) if default else ""))
+        if args.kwarg:
+            signature.append("**" + ast.unparse(args.kwarg))
+        kws.append(PythonKeyword(name, child.lineno, ast.get_docstring(child), signature))
     return kws
 
 
@@ -103,7 +132,7 @@ def _extract_keywords_from_class(node: ast.ClassDef) -> List[PythonKeyword]:
 # Public API
 # ---------------------------------------------------------------------------
 
-def discover_python_libraries(python_files: Iterable[Path] | Path) -> List[PythonLibrary]:
+def discover_python_libraries(python_files: Iterable[Path] | Path, *, imported=False) -> List[PythonLibrary]:
     """
     Discover Python libraries in provided .py files or scan a folder.
     
@@ -133,6 +162,8 @@ def discover_python_libraries(python_files: Iterable[Path] | Path) -> List[Pytho
         except SyntaxError:
             continue
 
+        digest = sha256(source.encode("utf-8")).hexdigest()
+        before = len(libraries)
         for node in ast.walk(tree):
             if not isinstance(node, ast.ClassDef):
                 continue
@@ -140,11 +171,11 @@ def discover_python_libraries(python_files: Iterable[Path] | Path) -> List[Pytho
             # NOUVELLE LOGIQUE : détecte aussi les classes avec @keyword
             is_library = _is_library_class(node) or _has_keyword_methods(node)
             
-            if not is_library:
+            if not is_library and not (imported and node.name == path.stem):
                 continue
 
             class_doc = ast.get_docstring(node)
-            keywords = _extract_keywords_from_class(node)
+            keywords = _extract_keywords(node)
 
             libraries.append(
                 PythonLibrary(
@@ -153,7 +184,13 @@ def discover_python_libraries(python_files: Iterable[Path] | Path) -> List[Pytho
                     library_name=node.name,
                     documentation=class_doc,
                     keywords=keywords,
+                    digest=digest,
                 )
             )
+
+        if imported and len(libraries) == before:
+            keywords = _extract_keywords(tree)
+            if keywords:
+                libraries.append(PythonLibrary(path, path.stem, path.stem, ast.get_docstring(tree), keywords, digest))
 
     return libraries

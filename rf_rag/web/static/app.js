@@ -18,7 +18,8 @@ function stat(n, what) {
   return el("span", "stat", el("b", "", n), t(what));
 }
 function path(n, line = n.line) {
-  return n.source + (line ? ":" + line : "");
+  const prefix = n.project_label ? n.project_label + " · " : "";
+  return prefix + n.source + (line ? ":" + line : "");
 }
 function option(value, text) {
   return new Option(text, value);
@@ -46,16 +47,49 @@ function openTab(tab, reveal = true) {
     if (on) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  if (tab === "graph") loadGraph();
+  const global = data.project === "all";
+  $("projects").value = data.project;
+  $("project").textContent = (global ? t("allProjects") : data.demo ? t("demo") : data.root) + " · v" + data.version;
+  $("guidePanel").hidden = data.demo;
+  $("importFields").hidden = global;
+  $("importScope").hidden = !global;
+  if (tab === "sources" && global) {
+    const list = paged(data.projects, p => line(projectLabel(p, data.projects), "",
+      badge(p.persisted ? "ok" : "review",t(p.persisted ? "saved" : "sessionOnly")),
+      () => changeProject(p.id,"sources").catch(error)));
+    $("importScope").replaceChildren(projectChoice(), list);
+  }
+  if (tab === "graph") {
+    if (definition(selected)?.kind === "guide") selected = data.nodes[0]?.id || data.suites[0]?.id;
+    loadGraph();
+  }
   if (reveal && tab === "explore" && previous !== "explore" && selected &&
       !$("rows").querySelector("[aria-pressed=true]") && !$("rows").hasAttribute("aria-busy")) {
     revealDefinition(selected);
   }
   if (tab === "stats") renderStats();
+  if (tab === "catalogs") libraryPanel();
   if (tab === "doctor") {
-    request("/api/doctor").then(r => { checks = r.checks; renderDoctor(); }).catch(error);
+    const scope = data;
+    request("/api/doctor").then(r => { if (scope === data) { checks = r.checks; renderDoctor(); } }).catch(error);
   }
   if (tab === "compare" && !report && !$("versions").querySelector("button").disabled) compare();
+}
+function projectChoice() {
+  const box = el("div", "chips", el("span","sub",t("chooseProject")));
+  const choices = el("select", "");
+  choices.setAttribute("aria-label",t("chooseProject"));
+  choices.append(option("", t("chooseProject")), ...data.projects.map(p => option(p.id, projectLabel(p, data.projects))));
+  choices.onchange = () => { if (choices.value) changeProject(choices.value, active).catch(error); };
+  box.append(choices);
+  return box;
+}
+async function showUsages(id) {
+  const current = data;
+  try {
+    const target = await request("/api/overview-id/" + id);
+    if (data === current && await changeProject("all", "explore")) navigate(target.id);
+  } catch { error(); }
 }
 function line(name, subtitle, right, action) {
   const row = el(action ? "button" : "div", "line",
@@ -131,7 +165,32 @@ function renderContext(c) {
   const panel = $("detail");
   panel.replaceChildren(el("div", "title", el("h2", "", n.name), badge(n.kind)),
     el("span", "path", [n.parent, n.version, path(n)].filter(Boolean).join(" · ")));
-  panel.append(el("div", "chips", action("showGraph", () => showGraph(n.id))));
+  if (n.kind === "guide") {
+    panel.append(el("p","sub",t("guideHint")), el("p","doc",n.documentation));
+    return;
+  }
+  const tools = el("div", "chips", action("showGraph", () => showGraph(n.id)));
+  if (c.suite) tools.prepend(action("showSuite", () => navigate(c.suite.id)));
+  if (n.active === false) tools.append(badge("review", t("storedOnly")));
+  else if (data.project !== "all" && ["library","python"].includes(n.kind)) tools.append(action("showUsage", () => showUsages(n.id)));
+  if (n.origin === "static") tools.append(badge("review", t("staticHint")));
+  if (n.availability) {
+    tools.append(installation(n.availability));
+    if (n.active !== false) tools.append(el("span","sub",t("need_"+n.availability.dependency_action)));
+  }
+  panel.append(tools);
+  if (n.projects) {
+    if (!n.projects.length) panel.append(badge("review", t("storedOnly")));
+    else panel.append(block("projectsLabel", n.projects, p => line(p.project_label, p.source,
+      p.availability ? installation(p.availability) : badge("ok"), async () => {
+        if (await changeProject(p.project, "explore")) navigate(p.id);
+      })));
+  }
+  if (n.kind === "suite") {
+    panel.append(block("tests", c.members, test => link(test, path(test))));
+    if (!c.members.length) panel.append(el("p", "empty", t("noSuiteTests")));
+    return;
+  }
   if (n.arguments.length || n.kind === "library") panel.append(signature(n));
   if (n.documentation) panel.append(documentation(n.documentation, n.kind === "library" ? n.parent : null, n.version));
   if (n.translations.length) panel.append(el("div", "chips", ...n.translations.map(
@@ -166,7 +225,7 @@ function select(id) {
 }
 function versions() {
   ++impactRequest;
-  const choices = data.catalogs.filter(c => c.name === $("library").value).map(c => c.version);
+  const choices = [...new Set(data.catalogs.filter(c => c.name === $("library").value).map(c => c.version))];
   $("old").replaceChildren(...choices.map(v => option(v, v)));
   $("new").replaceChildren(...choices.map(v => option(v, v)));
   const pin = data.versions[$("library").value.toLowerCase()];
@@ -208,7 +267,7 @@ function renderImpact() {
     }
     card.append(pair);
     if (change.tests.length) card.append(block("affected", change.tests, testPath));
-    if (change.usages.length) card.append(block("usages", report.findings.filter(f => f.keyword === entry.name), f => line(f.name, f.source + ":" + f.line + " · " + f.test_names.join(" · "),
+    if (change.usages.length) card.append(block("usages", report.findings.filter(f => f.keyword === entry.name), f => line(f.name, (f.project_label ? f.project_label + " · " : "") + f.source + ":" + f.line + " · " + f.test_names.join(" · "),
         badge(f.status, t(f.reason)), () => showGraph(f.caller))));
     return card;
   }));
@@ -226,11 +285,59 @@ async function compare(event) {
 function renderDoctor() {
   if (!checks) return;
   $("doctor").replaceChildren(el("div", "card checks", ...checks.map(c =>
-    line(t(c.check), c.detail + (c.hint ? " · " + t("hint_" + c.check) : ""), badge(c.status), c.caller ? () => showGraph(c.caller) :
+    line(t(c.check), (c.project_label ? c.project_label + " · " : "") + c.detail + (c.hint ? " · " + t("hint_" + c.check) : ""), badge(c.status), c.caller ? () => showGraph(c.caller) :
       c.check === "missing_library" || c.check === "missing_translation" ? () => {
         $("kind").value = "catalog"; updateKind(); openTab("sources");
       } : null))));
 }
+function projectLabel(project, projects) {
+  const name = project.demo ? t("demo") : project.label;
+  const duplicate = projects.some(p => p.id !== project.id && p.label === project.label);
+  return duplicate ? name + " · " + project.id.slice(0, 7) : name;
+}
+function bddCard(test) {
+  const card = el("article", "feature card bdd",
+    el("div", "title", el("h3", "", test.name),
+      el("div", "chips", action("explore", () => navigate(test.id)),
+        action("showGraph", () => showGraph(test.id)))),
+    el("span", "sub", path(test)));
+  if (test.template) {
+    const {id, name, lines} = test.template;
+    const label = t("template") + " : " + name;
+    const sites = lines.slice(0, 8).join(", ") + (lines.length > 8 ? "…" : "");
+    card.append(line(label, t("dataRows").replace("{count}", lines.length).replace("{lines}", sites),
+      el("span", "arrow", "›"), () => navigate(id)));
+  }
+  for (const step of test.steps) {
+    const target = definition(step.target);
+    const source = path(definition(step.caller), step.line);
+    const row = line(step.name, source, target ? el("span", "arrow", "›") : badge(step.status),
+      target ? () => navigate(step.target) : null);
+    if (step.language !== "en") {
+      const code = badge("translation", step.language);
+      code.setAttribute("aria-label", t("sourceLanguage") + " : " + step.language);
+      row.firstChild.firstChild.append(" ", code);
+    }
+    card.append(row);
+  }
+  return card;
+}
+
+function renderFeatures() {
+  const panel = $("features");
+  panel.replaceChildren();
+  for (const [label, rows, render] of [
+    ["bddTests", data.bdd_tests, bddCard],
+    ["gherkin", data.scenarios, s => el("article", "feature card",
+      el("h3", "", s.name), el("span", "sub", s.feature + " · " + path(s)),
+      el("p", "code", s.steps.join("\n")))]
+  ]) {
+    if (!rows.length) continue;
+    panel.append(el("h2", "title", t(label), badge("ok", rows.length)), paged(rows, render));
+  }
+  if (!data.bdd_tests.length && !data.scenarios.length) panel.append(el("p", "empty", t("noFeatures")));
+}
+
 function translate() {
   $("globe").title = t("language") + " · " + lang.toUpperCase();
   $("globe").setAttribute("aria-label", $("globe").title);
@@ -239,13 +346,12 @@ function translate() {
   document.documentElement.lang = lang;
   for (const b of tabs) b.textContent = t(b.dataset.tab);
   for (const node of document.querySelectorAll("[data-copy]")) node.textContent = t(node.dataset.copy);
-  $("project").textContent = (data.demo ? t("demo") : data.root) + " · v" + data.version;
-  $("counts").replaceChildren(stat(data.local, "local"), stat(data.tests, "tests"),
+  $("counts").replaceChildren(stat(data.total_keywords, "totalKeywords"), stat(data.suites.length, "suites"), stat(data.tests, "tests"),
     stat(data.libraries.length, "libraries"));
   $("projects").setAttribute("aria-label", t("projectImport"));
-  $("projects").replaceChildren(...data.projects.map(p => option(p.id,p.demo ? t("demo") : p.label)));
-  $("projects").value = data.project;
-  $("projects").hidden = data.projects.length < 2;
+  $("projects").replaceChildren(...data.projects.map(p => option(p.id, projectLabel(p, data.projects))));
+  $("projects").prepend(option("all", t("allProjects")));
+  $("projects").hidden = false;
   $("focus").placeholder = t("focusHint");
   closePicker();
   sourceFields();
@@ -258,14 +364,14 @@ function translate() {
   const library = $("scope").value;
   $("scope").replaceChildren(option("", t("allLibraries")), ...data.libraries.map(name => option(name,name)));
   $("scope").value = data.libraries.includes(library) ? library : "";
+  filterVersions();
   const type = $("type").value || "all";
-  $("type").replaceChildren(...["all","local","testcase","library"].map(k => option(k, t(k))));
-  $("type").value = type;
-  $("scope").disabled = type === "testcase" || !data.libraries.length;
-  $("features").replaceChildren(paged(data.scenarios, s => el("article", "feature card",
-    el("h2", "", s.name), el("span", "sub", s.feature + " · " + path(s)),
-    el("p", "code", s.steps.join("\n")))));
-  if (!data.scenarios.length) $("features").append(el("p", "empty", t("noFeatures")));
+  const types = ["all","suite","local","testcase","library"];
+  if (data.project === "all") types.push("guide");
+  $("type").replaceChildren(...types.map(k => option(k, t(k))));
+  $("type").value = types.includes(type) ? type : "all";
+  $("scope").disabled = ["suite","testcase","guide"].includes(type) || !data.libraries.length;
+  renderFeatures();
   if (report) renderImpact();
   if ($("library").disabled) $("report").replaceChildren(el("p", "empty", t("noVersions")));
   renderDoctor();
@@ -276,8 +382,10 @@ let projectRequest = 0;
 async function changeProject(project, tab, imported) {
   const ticket = ++projectRequest;
   const next = await request("/api/workspace?compact=true&project=" + project);
-  if (ticket !== projectRequest) return;
+  if (ticket !== projectRequest) return false;
   data = next;
+  view = null;
+  ++libraryTicket;
   checks = null;
   historyNodes = [];
   ++diagramRequest;
@@ -294,6 +402,7 @@ async function changeProject(project, tab, imported) {
       navigate(n.id);
     }
   }
+  return true;
 }
 async function init() {
   [data, messages] = await Promise.all([request("/api/workspace?compact=true"), request("/assets/messages.json")]);
@@ -322,10 +431,21 @@ function setupProject() {
   };
   versions();
   pageOffset = 0;
-  byId = new Map(data.nodes.map(n => [n.id, n]));
+  byId = new Map([...data.nodes, ...data.suites, ...data.guides].map(n => [n.id, n]));
   ++contextRequest;
-  selected = data.nodes[0]?.id;
+  selected = data.nodes[0]?.id || data.suites[0]?.id;
   translate();
+}
+function browseLibrary(lib) {
+  openTab("explore", false);
+  resetFilters();
+  $("type").value = "library";
+  $("scope").value = lib.name;
+  $("scope").disabled = false;
+  $("query").value = "";
+  filterVersions();
+  $("filterVersion").value = lib.version;
+  searchPage();
 }
 async function renderStats() {
   const panel = $("stats"), project = data;
@@ -336,9 +456,23 @@ async function renderStats() {
     const metric = (label, value) => el("div", "card metric", el("span","sub",t(label)),
       el("strong","",value));
     const metrics = el("div","metrics", ...[
-      ["tests",s.tests], ["local",s.local_keywords], ["catalogKeywords",s.catalog_keywords],
-      ["snapshots",s.snapshots], ["translations",s.translations], ["features",s.scenarios]
+      ["totalKeywords",s.total_keywords], ["tests",s.tests], ["local",s.local_keywords], ["catalogKeywords",s.catalog_keywords],
+      ["snapshots",s.snapshots], ["translations",s.translations], ["bddTests",s.bdd_tests],
+      ...(s.scenarios ? [["gherkin",s.scenarios]] : [])
     ].map(([label, count]) => metric(label,count)));
+    if (data.project === "all" || s.inactive_keywords) metrics.append(metric("storedOnly", s.inactive_keywords));
+    if (data.project === "all") {
+      metrics.append(metric("projectsLabel", s.projects));
+      const docs = metric("guide", s.guides);
+      docs.append(action(s.guides ? "sections" : "importGuide", () => {
+        if (!s.guides) { openTab("sources"); $("guidePanel").open = true; return; }
+        openTab("explore", false);
+        resetFilters();
+        $("type").value = "guide";
+        $("type").onchange();
+      }));
+      metrics.append(docs);
+    }
     const pct = s.sites ? Math.round(100*s.resolved/s.sites) + "%" : "—";
     const calls = el("article","card fields",el("div","title",el("h3","",t("sites")),
       el("strong","",s.resolved + " / " + s.sites + " · " + pct)));
@@ -346,7 +480,14 @@ async function renderStats() {
     meter.max = s.sites || 1;
     meter.value = s.resolved;
     meter.setAttribute("aria-label",t("resolved"));
-    calls.append(meter, el("div","chips",stat(s.distinct_links,"links"),stat(s.suites,"suites"),
+    const suites = action("suites", () => {
+      openTab("explore", false);
+      resetFilters();
+      $("type").value = "suite";
+      $("type").onchange();
+    });
+    suites.textContent = s.suites + " " + t("suites");
+    calls.append(meter, el("div","chips",stat(s.distinct_links,"links"),suites,
       stat(s.resources,"resources"),stat(s.python_libraries,"python")));
     for (const k of ["resolved","unresolved","ambiguous","dynamic","imports_pending"]) {
       const label = k === "imports_pending" ? "importsPending" : k;
@@ -371,8 +512,12 @@ async function renderStats() {
       const row = el("details");
       row.append(el("summary","",lib.name + " · " + lib.version, badge("library",lib.used + " / " + lib.keywords),
         stat(lib.calls,"calls")));
+      if (lib.active === false) row.firstChild.append(badge("review",t("storedOnly")));
+      row.firstChild.title = lib.source;
+      if (lib.projects) row.firstChild.append(stat(lib.projects.length,"projectsLabel"));
       row.ontoggle = () => {
         if (row.open && row.children.length === 1) {
+          row.append(el("p","sub",lib.source), action("keywords", () => browseLibrary(lib)));
           row.append(paged(lib.definitions, id => graphRow(definition(id),lib.name + " · " + lib.version)));
         }
       };
@@ -384,7 +529,15 @@ async function renderStats() {
     const unused = el("article","card fields",el("h3","",t("unreferenced") + " · " + s.unreferenced.length),
       el("p","sub",t("unreferencedHint")));
     unused.append(paged(s.unreferenced, id => graphRow(definition(id), path(definition(id)))));
-    panel.replaceChildren(metrics, el("div","statsGrid",calls,top,libraries,unused));
+    panel.replaceChildren(metrics);
+    if (s.by_project.length) {
+      const inventory = el("article", "card fields project-stats",el("h3","",t("projectsLabel")));
+      inventory.append(paged(s.by_project, p => line(p.label,
+        p.tests + " " + t("tests"),
+        stat(p.total_keywords,"keywords"), () => changeProject(p.project, "stats").catch(error))));
+      panel.append(inventory);
+    }
+    panel.append(el("div","statsGrid",calls,top,libraries,unused));
   } catch { error(); }
 }
 function bindHeader() {

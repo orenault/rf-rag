@@ -19,11 +19,14 @@ def search(
     mode: Literal["semantic", "text"] = Query("semantic"),
     root: str | None = Query(None, description="Server workspace directory for text search"),
     include_catalog: bool = False,
+    installed_only: bool = False,
 ):
     """Search the semantic index or read names and documentation from a workspace."""
     settings = Settings()
     limit = settings.search_top_k if limit is None else limit
     filters = {"type": doc_type} if doc_type else {}
+    if installed_only and (not include_catalog or mode != "text"):
+        raise HTTPException(422, "installed_only requires mode=text and include_catalog=true.")
     if mode == "text":
         if not q.strip():
             raise HTTPException(status_code=422, detail="A text query is required.")
@@ -33,17 +36,19 @@ def search(
         if (root is not None and not root.strip()) or not workspace.is_dir():
             raise HTTPException(status_code=400, detail="Workspace root must be a directory.")
         filters["root"] = str(workspace)
-        catalogs = None
+        graph = None
         if include_catalog:
-            from rf_rag.analysis.catalog import load
+            from rf_rag.analysis.workspace import workspace as analyze_workspace
             try:
-                catalogs = load(settings.catalog_dir)
+                graph = analyze_workspace(workspace, settings)
             except (OSError, ValueError) as exc:
                 raise HTTPException(422, str(exc)) from exc
             filters["include_catalog"] = True
+            if installed_only:
+                filters["installed_only"] = True
         return {
             "query": q, "limit": limit, "filters": filters, "mode": "text", "status": "ready",
-            "results": search_text(workspace, q.strip(), limit, doc_type, catalogs=catalogs),
+            "results": search_text(workspace, q.strip(), limit, doc_type, graph=graph, installed_only=installed_only),
         }
     if include_catalog:
         raise HTTPException(422, "The include_catalog parameter requires mode=text.")

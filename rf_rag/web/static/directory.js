@@ -33,12 +33,12 @@ function paged(items, render) {
   return section;
 }
 
-function lookup(q, limit, offset = 0, kind = "all", library = "") {
-  return request("/api/definitions?" + new URLSearchParams({q, limit, offset, kind, library}));
+function lookup(q, limit, offset = 0, kind = "all", library = "", version = "") {
+  return request("/api/definitions?" + new URLSearchParams({q, limit, offset, kind, library, version}));
 }
 
 function subtitle(n) {
-  return [n.alias, n.parent, n.version || path(n)].filter(Boolean).join(" · ");
+  return [n.alias, n.parent, n.project_label, n.version || n.source + (n.line ? ":" + n.line : "")].filter(Boolean).join(" · ");
 }
 
 function markSelection() {
@@ -57,6 +57,8 @@ function showResults(result, preferred) {
       el("span", "sub", subtitle(n)));
     row.dataset.id = n.id;
     row.title = subtitle(n);
+    if (n.active === false) row.querySelector(".title").append(badge("review",t("storedOnly")));
+    if (n.kind === "suite") row.querySelector(".title").append(stat(n.test_count, "tests"));
     if (n.usages) row.querySelector(".title").append(el("span", "usage", "↙ " + n.usages));
     row.onclick = () => {
       select(n.id);
@@ -77,7 +79,7 @@ function searchPage(offset = 0, preferred = null, delay = 0) {
   $("rows").setAttribute("aria-busy", "true");
   const search = async () => {
     try {
-      const result = await lookup($("query").value, pageSize, offset, $("type").value, $("scope").value);
+      const result = await lookup($("query").value, pageSize, offset, $("type").value, $("scope").value, $("filterVersion").value);
       if (ticket === searchTicket) showResults(result, preferred);
     } catch {
       if (ticket === searchTicket) error();
@@ -89,10 +91,20 @@ function searchPage(offset = 0, preferred = null, delay = 0) {
   else search();
 }
 
+function filterVersions() {
+  const versions = [...new Set(data.catalogs.filter(c => c.name === $("scope").value).map(c => c.version))];
+  const box = $("filterVersion"), old = box.value;
+  box.hidden = !versions.length;
+  box.setAttribute("aria-label",t("libVersion"));
+  box.replaceChildren(option("", t("allVersions")), ...versions.map(v => option(v, v)));
+  box.value = versions.includes(old) ? old : "";
+}
+
 function resetFilters() {
   $("type").value = "all";
   $("scope").disabled = !data.libraries.length;
   $("scope").value = $("query").value = "";
+  filterVersions();
 }
 
 function navigate(id) {
@@ -102,7 +114,20 @@ function navigate(id) {
 
 function revealDefinition(id) {
   resetFilters();
-  const index = data.nodes.findIndex(n => n.id === id);
+  const kind = definition(id)?.kind;
+  if (kind === "guide") {
+    $("type").value = "guide";
+    $("scope").disabled = true;
+    const i = data.guides.findIndex(n => n.id === id);
+    searchPage(Math.max(0, Math.floor(i / pageSize)) * pageSize, id);
+    return;
+  }
+  const suite = kind === "suite";
+  if (suite) {
+    $("type").value = "suite";
+    $("scope").disabled = true;
+  }
+  const index = (suite ? data.suites : data.nodes).findIndex(n => n.id === id);
   searchPage(Math.max(0, Math.floor(index / pageSize)) * pageSize, id);
 }
 
@@ -137,9 +162,9 @@ function suggest(delay = 0) {
   input.removeAttribute("aria-activedescendant");
   focusTimer = setTimeout(async () => {
     try {
-      const result = await lookup(input.value, 8);
+      const [result, suites] = await Promise.all([lookup(input.value, 8), lookup(input.value, 4, 0, "suite")]);
       if (ticket !== focusTicket) return;
-      choices = result.items;
+      choices = [...result.items, ...suites.items];
       panel.replaceChildren(...choices.map((n, i) => {
         const row = el("div", "item", el("strong", "", n.name), el("span", "sub", subtitle(n)));
         row.id = "choice" + i;
@@ -163,11 +188,14 @@ function bindDirectory() {
     if (event.key === "ArrowDown") $("rows").querySelector("button")?.focus();
   };
   $("type").onchange = () => {
-    if ($("type").value === "testcase") $("scope").value = "";
-    $("scope").disabled = $("type").value === "testcase" || !data.libraries.length;
+    const restricted = ["suite","testcase","guide"].includes($("type").value);
+    if (restricted) $("scope").value = "";
+    $("scope").disabled = restricted || !data.libraries.length;
+    filterVersions();
     searchPage();
   };
-  $("scope").onchange = () => searchPage();
+  $("scope").onchange = () => { filterVersions(); searchPage(); };
+  $("filterVersion").onchange = () => searchPage();
   const focus = $("focus");
   focus.onfocus = () => { focus.select(); suggest(); };
   focus.oninput = () => suggest(130);

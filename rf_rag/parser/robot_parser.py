@@ -7,7 +7,7 @@ import re
 from itertools import takewhile
 
 from .keyword_body import Call, Import, read_keyword_row, record_import
-from .locales import syntax
+from .locales import language_codes, syntax
 
 
 # -----------------------------
@@ -46,6 +46,7 @@ class RobotSuite:
     settings: Dict[str, List[str]] = field(default_factory=dict)
     resources: List[str] = field(default_factory=list)
     imports: list[Import] = field(default_factory=list)
+    languages: tuple[str, ...] = ("en",)
 
 
 # -----------------------------
@@ -111,7 +112,43 @@ def _leading_spaces(line: str) -> int:
 # -----------------------------
 
 
-def parse_robot_file(path: Path) -> RobotSuite:
+def _read_test(test, rows, defaults):
+    # Settings may follow data rows. Resolve the effective template before parsing the body.
+    settings = defaults.copy()
+    body = []
+    for line, cells in rows:
+        key = cells[0].casefold()
+        if key in {"[template]", "[setup]", "[teardown]"}:
+            settings[key[1:-1]] = line, cells[1:]
+        else:
+            body.append((line, cells))
+
+    def fixture(role):
+        if role in settings:
+            line, args = settings[role]
+            read_keyword_row(test, [f"[{role}]", *args], False, line)
+
+    fixture("setup")
+    test.continuation = ""
+    _, args = settings.get("template", (0, []))
+    template = args[0] if args and args[0].casefold() != "none" else ""
+    documentation = False
+    for line, cells in body:
+        first = cells[0]
+        if template and not first.startswith("[") and first != "..." and first not in {
+                "FOR", "IF", "ELSE IF", "ELSE", "END", "TRY", "EXCEPT", "FINALLY", "WHILE",
+                "BREAK", "CONTINUE", "RETURN", "VAR", "GROUP"}:
+            test.steps.append(Call(template, line, tuple(cells), "template"))
+            if not template.startswith(("$", "@", "&", "%")):
+                test.calls.append(template)
+            test.continuation = "call"
+            documentation = False
+        else:
+            documentation = read_keyword_row(test, cells, documentation, line)
+    fixture("teardown")
+
+
+def parse_robot_file(path: Path, *, languages=()) -> RobotSuite:
     """Parse a .robot suite file and return a RobotSuite structure.
 
     Space-separated rows; resource resolution is handled by the analysis layer.
@@ -121,9 +158,10 @@ def parse_robot_file(path: Path) -> RobotSuite:
 
     text = path.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
-    translations = syntax(lines)
+    codes = language_codes(lines, languages)
+    headers, translations = syntax(codes)
 
-    suite = RobotSuite(path=path, name=path.stem)
+    suite = RobotSuite(path=path, name=path.stem, languages=codes)
 
     current_section: Optional[str] = None
     section_indent: Optional[int] = None
@@ -133,14 +171,16 @@ def parse_robot_file(path: Path) -> RobotSuite:
     current_testcase: Optional[RobotTestCase] = None
     current_keyword: Optional[RobotKeyword] = None
     keyword_documentation = False
+    defaults = {}
+    test_rows = []
 
     for idx, raw_line in enumerate(lines, start=1):
         # Changement de section éventuel
         maybe_section = _detect_section(raw_line)
         if SECTION_RE.match(raw_line.strip()):
             section = SECTION_RE.match(raw_line.strip()).group(1).casefold()
-            if section in translations:
-                maybe_section = _detect_section("*** " + translations[section] + " ***")
+            if section in headers:
+                maybe_section = _detect_section("*** " + headers[section] + " ***")
             current_section = maybe_section
             section_indent = _leading_spaces(raw_line)
             # On reset le contexte de test/keyword courant
@@ -175,6 +215,9 @@ def parse_robot_file(path: Path) -> RobotSuite:
         # ---------------------------------------------------------------------
         if current_section == "settings":
             record_import(suite, cells, idx)
+            group, _, role = first.casefold().partition(" ")
+            if group in {"test", "task"} and role in {"template", "setup", "teardown"}:
+                defaults[role] = idx, cells[1:]
             key = first
             value = " ".join(cells[1:]) if len(cells) > 1 else ""
             suite.settings.setdefault(key, []).append(value)
@@ -195,11 +238,9 @@ def parse_robot_file(path: Path) -> RobotSuite:
                 # Nouveau test-case
                 current_testcase = RobotTestCase(name=first, lineno=idx)
                 suite.test_cases.append(current_testcase)
-                testcase_documentation = False
+                test_rows.append([])
             elif indent > testcase_indent and current_testcase is not None:
-                testcase_documentation = read_keyword_row(
-                    current_testcase, cells, testcase_documentation, idx
-                )
+                test_rows[-1].append((idx, cells))
 
         # ---------------------------------------------------------------------
         # KEYWORDS
@@ -223,4 +264,6 @@ def parse_robot_file(path: Path) -> RobotSuite:
             # Section inconnue ou non gérée
             continue
 
+    for test, rows in zip(suite.test_cases, test_rows):
+        _read_test(test, rows, defaults)
     return suite

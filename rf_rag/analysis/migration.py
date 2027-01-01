@@ -96,7 +96,8 @@ def findings(graph, library, changes):
             target = graph.nodes[edge["target"]]
             item = by_key.get(target["key"])
             if (not item or target["kind"] != "library" or target["parent"] != library.name
-                    or target["version"] != library.version):
+                    or target["version"] != library.version
+                    or target["id"] != graph.keyword_id(library, target["key"])):
                 continue
             status, reason = check_call(item["before"], item["after"], call)
             if caller not in affected:
@@ -104,6 +105,7 @@ def findings(graph, library, changes):
                     row["test"] for row in graph.context(caller)["tests"]]
             tests = affected[caller]
             result.append(dict(caller=caller, source=node["source"], line=call.line,
+                               project=node.get("project"), project_label=node.get("project_label"),
                                name=call.name, keyword=target["name"], status=status, reason=reason,
                                tests=[t["id"] for t in tests], test_names=[t["name"] for t in tests]))
     return sorted(result, key=lambda row: (row["source"], row["line"]))

@@ -14,6 +14,7 @@ except (ValueError, OSError, RuntimeError) as exc:
 
 from rf_rag.cli.browser import browse
 from rf_rag.cli.commands.analysis import catalog, doctor, web
+from rf_rag.cli.commands import libraries as _libraries  # registers catalog subcommands
 from rf_rag.cli.commands.config import config_command
 from rf_rag.cli.commands.index import index_command
 from rf_rag.cli.commands.search import search_command
@@ -57,9 +58,10 @@ cli.add_command(browse)
 @click.option("--mode", type=click.Choice(["semantic", "text"]), default="semantic", show_default=True)
 @click.option("--root", help="Server workspace directory for text search (default: server working directory).")
 @click.option("--catalog", "include_catalog", is_flag=True, help="Include library snapshots in text mode.")
-def search_cmd(query, port, limit, doc_type, mode, root, include_catalog):
+@click.option("--installed-only", is_flag=True, help="With --catalog, keep only installed versions of external libraries.")
+def search_cmd(query, port, limit, doc_type, mode, root, include_catalog, installed_only):
     search_command(query, port=port, limit=limit, doc_type=doc_type, mode=mode, root=root,
-                   include_catalog=include_catalog)
+                   include_catalog=include_catalog, installed_only=installed_only)
 
 
 # -----------------------------------------

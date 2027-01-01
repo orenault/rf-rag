@@ -1,7 +1,7 @@
 "use strict";
 let view, diagramRequest = 0, zoom = 1, historyNodes = [];
 let focusedLink, drawing = Promise.resolve();
-const definition = id => byId.get(id);
+const definition = id => byId.get(id) || view?.nodes.find(n => n.id === id)?.definition;
 const action = (label, fn) => {
   const button = el("button", "secondary", t(label));
   button.onclick = fn;
@@ -28,7 +28,7 @@ function graphRow(n, subtitle, count) {
 function graphNode(n) {
   return el("div", "title", el("div", "", el("h3", "", n.name),
     el("span", "sub", [n.parent, n.version, path(n)].filter(Boolean).join(" · "))),
-    el("div", "tools", action("explore", () => navigate(n.id)),
+    el("div", "tools", action("explore", () => n.kind === "project" ? changeProject(n.project,"explore") : navigate(n.id)),
       action("focus", () => showGraph(n.id))));
 }
 function inspectLink(edge) {
@@ -36,7 +36,8 @@ function inspectLink(edge) {
   const from = definition(edge.caller), to = definition(edge.target);
   const sites = edge.sites.map(s => line(s.name, path(from, s.line), badge(s.role, s.role)));
   $("inspect").replaceChildren(el("div", "endpoints", graphNode(from), el("span", "arrow", "→"),
-    graphNode(to)), block("sites", sites), action("clear", () => inspectNode(selected)));
+    graphNode(to)), edge.kind === "contains" ? el("p", "sub", t("contains")) : block("sites", sites),
+    action("clear", () => inspectNode(selected)));
   highlight([edge.caller, edge.target], [edge.key]);
 }
 function inspectNode(id) {
@@ -47,8 +48,8 @@ function inspectNode(id) {
   const rows = links.map(e => {
     linked.add(e.caller); linked.add(e.target);
     return line(definition(e.caller).name + " → " + definition(e.target).name,
-      e.sites.map(s => path(definition(e.caller), s.line)).join(" · "),
-      badge("ok", e.sites.length), () => inspectLink(e));
+      e.kind === "contains" ? path(definition(e.target)) : e.sites.map(s => path(definition(e.caller), s.line)).join(" · "),
+      e.kind === "contains" ? badge("suite", t("contains")) : badge("ok", e.sites.length), () => inspectLink(e));
   });
   const pending = view.pending.filter(e => e.caller === id);
   $("inspect").replaceChildren(graphNode(n));
@@ -63,7 +64,7 @@ function highlight(nodes, edges) {
   const canvas = $("canvas");
   for (const item of canvas.querySelectorAll("[data-node],[data-edge]")) {
     const on = nodes.includes(item.dataset.node) || edges.includes(item.dataset.edge);
-    item.classList.toggle("muted", !on);
+    item.classList.toggle("muted", !on && (!!focusedLink || $("layout").value === "auto"));
     item.classList.toggle("chosen", on && !!focusedLink);
     item.setAttribute("aria-pressed", String(on));
   }
@@ -81,9 +82,10 @@ function attachGraph(svg) {
   const nodes = new Map(view.nodes.map(n => [n.key, n.id]));
   const links = new Map(view.links.map(e => [e.key, e]));
   for (const shape of svg.querySelectorAll("g.node")) {
-    const id = nodes.get(shape.id.match(/-flowchart-(n\d+)-\d+$/)?.[1]);
+    const id = shape.dataset.node || nodes.get(shape.id.match(/-flowchart-(n\d+)-\d+$/)?.[1]);
     if (!id) continue;
     shape.dataset.node = id;
+    shape.classList.toggle("central", id === selected);
     const n = definition(id);
     bindGraphic(shape, n.name + " · " + path(n), () => id === selected ? inspectNode(id) : showGraph(id));
   }
@@ -113,8 +115,9 @@ function scale(value) {
   const svg = $("canvas").querySelector("svg");
   if (!svg) return;
   zoom = Math.min(3, Math.max(.4, value));
-  const intrinsic = svg.viewBox.baseVal.width;
-  const fit = Math.min(intrinsic, $("canvas").clientWidth - 24);
+  const intrinsic = Number(svg.getAttribute("viewBox").split(/\s+/)[2]);
+  const min = svg.classList.contains("columns") ? .74 * intrinsic : 260;
+  const fit = Math.min(intrinsic, Math.max(min, $("canvas").clientWidth - 24));
   svg.style.maxWidth = "none";
   svg.style.width = Math.max(260, fit * zoom) + "px";
   svg.style.height = "auto";
@@ -127,41 +130,76 @@ async function loadGraph() {
   closePicker();
   $("inspect").replaceChildren();
   $("exportGraph").disabled = true;
+  $("exportGraph").textContent = t($("layout").value === "auto" ? "exportGraph" : "exportSvg");
   canvas.replaceChildren(el("p", "empty", t(selected ? "loading" : "empty")));
   if (!selected) return;
   try {
     const result = await request("/api/graph/" + selected + "?depth=" + $("depth").value +
-      "&direction=" + $("direction").value);
+      "&structure=true&direction=" + $("direction").value);
     if (ticket !== diagramRequest) return;
     view = result;
-    $("exportGraph").disabled = false;
+    await renderDiagram(ticket);
+  } catch {
+    if (ticket === diagramRequest) graphError();
+  }
+}
+function graphError() {
+  $("canvas").replaceChildren(el("p", "empty", t("renderError")));
+  if (view?.focus === selected) inspectNode(selected);
+}
+async function renderDiagram(ticket) {
+  const canvas = $("canvas"), mode = $("layout").value;
+  $("exportGraph").textContent = t(mode === "auto" ? "exportGraph" : "exportSvg");
+  $("exportGraph").disabled = true;
+  const result = view;
+  let svg;
+  if (mode === "auto") {
     drawing = drawing.catch(() => {}).then(async () => {
       if (ticket !== diagramRequest) return;
       const rendered = await mermaid.render("rfchart" + ticket, result.mermaid);
       if (ticket !== diagramRequest) return;
       // The server emits only generated identifiers and restricted plain-text labels.
-      const svg = new DOMParser().parseFromString(rendered.svg, "image/svg+xml").documentElement;
+      svg = new DOMParser().parseFromString(rendered.svg, "image/svg+xml").documentElement;
       if (svg.localName !== "svg") throw new Error("SVG");
-      canvas.replaceChildren(svg);
-      attachGraph(svg);
-      scale(1);
     });
     await drawing;
-  } catch {
-    if (ticket === diagramRequest) {
-      canvas.replaceChildren(el("p", "empty", t("renderError")));
-      if (view?.focus === selected) inspectNode(selected);
-    }
+  } else {
+    svg = drawColumns(result, mode);
   }
+  if (ticket !== diagramRequest) return;
+  canvas.replaceChildren(svg);
+  attachGraph(svg);
+  scale(1);
+  canvas.scrollTo?.(0,0);
+  $("exportGraph").disabled = false;
+}
+function exportDiagram() {
+  const name = "rf-rag-" + view.focus;
+  if ($("layout").value === "auto") return saveFile(name + ".mmd", view.mermaid);
+  const svg = $("canvas").querySelector("svg").cloneNode(true);
+  svg.removeAttribute("style");
+  const [, , width, height] = svg.getAttribute("viewBox").split(/\s+/);
+  svg.setAttribute("width",width);
+  svg.setAttribute("height",height);
+  svg.querySelectorAll(".hit").forEach(n => n.remove());
+  svg.querySelectorAll("[data-node],[data-edge]").forEach(n => {
+    for (const attr of ["tabindex","role","aria-pressed","data-node","data-edge"]) n.removeAttribute(attr);
+  });
+  saveFile(name + ".svg",new XMLSerializer().serializeToString(svg),"image/svg+xml");
 }
 function bindGraph() {
   mermaid.initialize({startOnLoad:false, securityLevel:"strict", theme:"base",
     flowchart:{htmlLabels:false, useMaxWidth:false, curve:"basis", nodeSpacing:32, rankSpacing:62},
     themeVariables:{fontFamily:"Segoe UI, sans-serif", fontSize:"15px", lineColor:"#476977"}});
   $("depth").onchange = $("direction").onchange = loadGraph;
+  $("layout").onchange = () => {
+    if ($("exportGraph").disabled || !view || view.focus !== selected) return loadGraph();
+    const ticket = ++diagramRequest;
+    renderDiagram(ticket).catch(() => { if (ticket === diagramRequest) graphError(); });
+  };
   $("back").onclick = () => showGraph(historyNodes.pop(), false);
   $("zoomIn").onclick = () => scale(zoom + .2);
   $("zoomOut").onclick = () => scale(zoom - .2);
   $("fit").onclick = () => scale(1);
-  $("exportGraph").onclick = () => saveFile("rf-rag-" + view.focus + ".mmd", view.mermaid);
+  $("exportGraph").onclick = exportDiagram;
 }

@@ -33,6 +33,8 @@ port = 8100
 host = "localhost"
 [cli]
 language = "fr"
+[robot]
+languages = ["Japanese", "pt-BR"]
 [chroma]
 path = "./data/chroma"
 [search]
@@ -52,6 +54,7 @@ endpoint = "http://127.0.0.1:11434"
     settings = Settings()
     assert settings.api_port == 8100 and settings.api_host == "localhost"
     assert settings.language == "fr"
+    assert settings.robot_languages == ("ja", "pt-BR", "en")
     assert settings.SEARCH_ENABLED and settings.search_top_k == 8
     assert settings.search_max_distance == 1.2
     assert settings.chroma_persist_dir == config.parent / "data/chroma"
@@ -81,6 +84,7 @@ def test_explicit_config_file_is_relative_to_its_own_directory(config, monkeypat
 
 @pytest.mark.parametrize("data", [
     "[api]\nport = 65536", "[search]\ntop_k = 0", '[cli]\nlanguage="  "',
+    '[robot]\nlanguages=["not_a_language.py"]',
     "[unknown]\nx=1", "[api]\nportt=8000", "[cli", '[chroma]\npath=""',
     '[llm]\nendpoint="https://user:secret@example.com/"', '[llm]\nprovider="unknown"',
     '[api]\nhost=" "',

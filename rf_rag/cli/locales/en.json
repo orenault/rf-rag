@@ -1,4 +1,5 @@
 {
+  "static_hint": "Static analysis: verify signatures",
   "menu": "Commands",
   "index": "Index a local workspace",
   "url": "Index a public HTTPS URL",
@@ -61,11 +62,23 @@
   "kind_all": "All definitions",
   "kind_local": "Local keywords",
   "kind_library": "Catalogue",
+  "kind_suite": "Suites",
   "kind_testcase": "Tests",
   "all_libraries": "All libraries",
   "calls": "Calls",
   "uses": "uses",
   "affected": "Affected tests",
   "browse_keys": "Type to filter · ↑↓ / click · Enter: open · Pg↑↓: pages · F2: type · F3: library · Esc: quit",
-  "detail_keys": "↑↓ / Pg↑↓: scroll · Esc: back to results"
+  "detail_keys": "↑↓ / Pg↑↓: scroll · Esc: back to results",
+  "targetEnv": "Target environment",
+  "env_installed": "Installed",
+  "env_not_installed": "Not installed",
+  "env_different_version": "Different version installed",
+  "env_unknown": "Installation unknown",
+  "need_reuse": "Already imported in the project",
+  "need_add_import": "Add an import if needed",
+  "need_install_declared": "Install the project dependency",
+  "need_add_dependency": "New dependency",
+  "need_change_version": "Check version compatibility",
+  "need_verify_environment": "Check the target environment"
 }

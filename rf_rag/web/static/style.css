@@ -74,9 +74,9 @@ input[type=search] {background:#f8fafb}
 #rows .item strong,.picker .item strong {overflow-wrap:anywhere}
 #rows .item strong {flex:1}
 .usage {font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
-#explore aside {position:sticky;top:12px}
+#cross aside,#explore aside {position:sticky;top:12px}
 #detail {scroll-margin-top:16px}
-@media (max-width:840px),(max-height:620px) {#explore aside {position:static}}
+@media (max-width:840px),(max-height:620px) {#cross aside,#explore aside {position:static}}
 .item {padding:15px 19px;display:block;width:100%;border-bottom:1px solid #ebeff0;position:relative}
 .item:last-child {border-bottom:0}
 .item:hover,.line:hover {background:#f5faf9}
@@ -121,6 +121,12 @@ button.line:hover strong {color:var(--accent);text-decoration:underline}
 .primary {background:var(--accent);color:white;padding:11px 22px;border-radius:7px;font-weight:600}
 .primary:hover {background:#005750}
 .report,.feature,.checks {margin-top:17px}
+#features > h2 {margin-top:24px;justify-content:flex-start;font-size:18px}
+.bdd > .title {flex-wrap:wrap}
+.bdd .chips {margin:0}
+.bdd > .sub {margin-bottom:10px}
+.bdd .line {text-align:left}
+.bdd .line .arrow {color:var(--accent)}
 .pair {align-items:stretch;gap:14px}
 .pair>div {flex:1;min-width:0}
 .pair .code {margin:6px 0}
@@ -158,16 +164,25 @@ nav button {flex-shrink:0}
 .diagram {margin-top:16px;overflow:hidden}
 .legend {padding:14px 19px;font-size:13px;color:var(--sub);gap:10px}
 .legend span:not(:last-child) {border-radius:5px;padding:3px 8px}
-.legend .local {border:1px solid #cadbdc}
-.legend .current {color:white;background:var(--accent)}
+.legend .project {border:2px solid #334e68;background:#eef2f6}
+.legend .suite {border:2px solid #8055b8;background:#f4efff}
+.legend .testcase {border:2px solid #3166b8}
+.legend .library {border:2px solid #00816d}
+.legend .local {border:2px solid #b36816;background:#fffaef}
+.legend .current {font-weight:600;outline:2px solid currentColor;outline-offset:-3px}
+#canvas .node.central rect {stroke-width:5px!important}
+#canvas .node.central {filter:drop-shadow(0 3px 4px #20353c38)}
+#canvas .node.muted {opacity:.72}
+#canvas .node.chosen rect {stroke-width:4px!important}
+#canvas .node:focus-visible {outline:2px dashed #142d37;outline-offset:4px}
 #canvas {overflow:auto;min-height:190px;max-height:64vh;padding:12px;background-color:#f8fbfc;
   background-image:radial-gradient(#d3e2e6 .8px,transparent 1px);background-size:18px 18px;
   border-block:1px solid var(--line)}
 #canvas svg {display:block;margin:auto;overflow:visible}
 #canvas .node,#canvas .flowchart-link,#canvas .edgeLabel,#canvas .hit {cursor:pointer}
-#canvas .muted {opacity:.28}
+#canvas .muted:not(.node) {opacity:.28}
 #canvas .hit {stroke:transparent!important;fill:none!important;stroke-width:18px!important;pointer-events:stroke}
-#canvas .node:hover rect,#canvas .node:focus rect,#canvas .node.chosen rect {stroke:#e58423!important;stroke-width:3px!important}
+#canvas .node:hover rect,#canvas .node:focus rect {stroke-width:4px!important}
 #canvas .flowchart-link:hover,#canvas .flowchart-link:focus,#canvas .flowchart-link.chosen,
 #canvas .flowchart-link:has(+.hit:hover) {stroke:#c65e00!important;stroke-width:3px!important}
 #inspect {padding:20px}
@@ -221,3 +236,52 @@ details[open] summary::before {transform:rotate(90deg)}
   .filter-pair {grid-template-columns:1fr}
   .split {grid-template-columns:minmax(0,1fr)}
 }
+#catalogs > .chips {flex-wrap:wrap;margin-bottom:16px}
+#catalogs select {max-width:min(100%, 34rem);min-width:0}
+.library-card {margin-bottom:12px;padding:16px}
+.library-card .chips {flex-wrap:wrap;gap:8px}
+.library-card p {margin:8px 0}
+.library-card .lib-release {margin:0;padding:12px 0;border-top:1px solid #e6eceb}
+.lib-release strong {min-width:5.5em;font-variant-numeric:tabular-nums}
+.lib-release .stat {margin-right:auto}
+.library-card input {max-width:100%;min-width:0}
+
+#catalogs > .sub {display:block;margin:0 0 16px}
+#catalogs .acquisition {margin-bottom:16px;border-color:#94c5bc}
+.acquisition .chips {align-items:center}
+.acquisition .chips input,.acquisition .chips select {flex:1 1 190px;width:auto;min-width:0}
+.acquisition .chips .primary {flex:0 0 auto}
+.acquisition .fallback {background:#f4f7f8;border-radius:8px;padding:14px}
+.acquisition .code {display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.market-list {max-height:360px;overflow:auto}
+.market-list .chips {padding:8px 0;border-bottom:1px solid #e6eceb}
+.market-list a {overflow-wrap:anywhere}
+#catalogs > .chips input[type=search] {flex:1 1 190px;min-width:0}
+#catalogs > .chips select {max-width:100%}
+.library-card .library-picker>.acquisition {margin:10px 0 0;padding:14px}
+
+/* A single version and selection for the entire RF standard set. */
+.rf-core .core-selection {padding:0;gap:12px}
+.core-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px 12px}
+.fields .core-grid label {display:flex;align-items:center;gap:9px;min-height:34px;cursor:pointer;color:var(--ink);font-size:14px}
+.core-grid label input {width:17px;height:17px;flex:none;margin:0;accent-color:var(--accent);cursor:pointer}
+.core-grid .sub {margin:0 6px 0 auto;font-variant-numeric:tabular-nums}
+.core-selection .chips .sub {font-variant-numeric:tabular-nums;margin:0 0 0 auto}
+.core-selection .chips .primary {max-width:100%;white-space:normal}
+.external-title {margin:24px 0 14px}
+.market-tools input {flex:1 1 190px}
+.market-list .market-entry {border-bottom:1px solid var(--line);padding:10px 0}
+.market-list .market-entry .chips {border:0;padding:4px 0;gap:8px}
+.market-entry strong {flex:1 1 170px;min-width:0}
+.market-entry .chips:first-child a {font-size:13px;color:var(--sub)}
+.market-entry .chips button:first-of-type {color:var(--accent);font-weight:600;background:var(--light)}
+
+.suite {color:#644487;background:#f0eafa}
+
+#guidePanel {margin-bottom:16px}
+#guidePanel summary {cursor:pointer;font-weight:600}
+#guideForm {padding:8px 0 0}
+#projects {max-width:min(100%,550px)}
+.headline > div {min-width:0;max-width:100%}
+
+.project-stats {margin-bottom:16px}

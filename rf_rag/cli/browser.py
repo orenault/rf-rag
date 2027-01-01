@@ -25,6 +25,8 @@ def _text(value):
 
 
 def _label(row):
+    if row["kind"] == "suite":
+        return _text(f'{row["name"]}   ·   {row["source"]}   ·   {row.get("test_count", 0)} {tr("kind_testcase")}')
     location = row["version"] or f'{row["source"]}:{row["line"] or "–"}'
     alias = " / " + row["alias"] if row.get("alias") else ""
     return _text(f'{row["name"]}{alias}   ·   {row["parent"]} / {location}   ·   {row["usages"]} {tr("uses")}')
@@ -32,8 +34,11 @@ def _label(row):
 
 def _details(data):
     n = data["definition"]
-    lines = [_label({**n, "usages": len(data["usages"])}), "",
+    lines = [_label({**n, "usages": len(data["usages"]), "test_count": len(data.get("members", ()))}), "",
              _text("    ".join([n["name"], *n["arguments"]])), _text(n["documentation"])]
+    if "members" in data:
+        lines.append(f"\n{tr('kind_testcase')} ({len(data['members'])})")
+        lines.extend(_text(f"  {n['name']} · {n['source']}:{n['line']}") for n in data["members"])
     for label, rows in (("calls", data["calls"]), ("uses", data["usages"]), ("affected", data["tests"])):
         if not rows:
             continue
@@ -127,7 +132,7 @@ class Browser:
         @keys.add("f2", filter=browsing)
         def change_kind(event):
             self.kind = KINDS[(KINDS.index(self.kind) + 1) % len(KINDS)]
-            if self.kind == "testcase":
+            if self.kind in {"testcase", "suite"}:
                 self.library = ""
             self.refresh()
 
@@ -135,7 +140,7 @@ class Browser:
         def change_library(event):
             choices = ["", *self.explorer.libraries]
             self.library = choices[(choices.index(self.library) + 1) % len(choices)]
-            if self.kind == "testcase":
+            if self.kind in {"testcase", "suite"}:
                 self.kind = "all"
             self.refresh()
 

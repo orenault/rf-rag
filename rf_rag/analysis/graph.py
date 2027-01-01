@@ -1,5 +1,6 @@
 """A scoped static graph. An unresolved call is evidence, not a guessed edge."""
 from collections import defaultdict, deque
+from functools import cached_property
 from hashlib import sha256
 import json
 from os.path import abspath
@@ -7,10 +8,12 @@ from pathlib import Path
 import re
 
 from rf_rag.analysis.catalog import Catalog, changes, select
+from rf_rag.analysis.features import bdd_tests
 from rf_rag.analysis.migration import findings
 from rf_rag.core.keyword_names import keyword_key
 from rf_rag.index.metadata_builder import build_workspace_metadata
 from rf_rag.parser.keyword_body import Call, Import
+from rf_rag.parser.locales import bdd_candidates
 
 
 def _id(*parts):
@@ -19,6 +22,13 @@ def _id(*parts):
 
 def catalog_id(lib, key):
     return _id("catalog", lib.name.casefold(), lib.version, key)
+
+
+def library_node(lib, kw, ident):
+    return dict(id=ident, name=kw.name, kind="library", parent=lib.name, source=lib.source,
+                line=None, version=lib.version, origin=lib.origin, key=kw.key, documentation=kw.doc,
+                arguments=list(kw.args), translations=[t.model_dump() for t in kw.translations],
+                deprecated=kw.deprecated)
 
 
 def _library(imp):
@@ -50,13 +60,39 @@ class Graph:
         self.root = meta.root
         self.metadata = meta
         self.catalogs = catalogs
+        self.comparison = catalogs
+        # Read-only versions are never part of the call resolver or the usage index.
+        self.history = []
+        self.archived = {}
         self.scenarios = []
+        self.guides = {}
         self.nodes = {}
+        # Containment is independent of calls: a suite does not execute a keyword.
+        self.suites = {}
+        self.suite_ids = {}
+        self.members = defaultdict(list)
+        self.parents = {}
+        for suite in meta.robot_suites:
+            source = suite.path.relative_to(self.root).as_posix()
+            ident = _id("suite", source)
+            self.suite_ids[source] = ident
+            self.suites[ident] = dict(id=ident, name=suite.name, kind="suite", parent="",
+                                      source=source, version=None, line=None, arguments=[],
+                                      translations=[], documentation="", deprecated=False)
+        self.dependencies = []
+        self._occurrences = defaultdict(int)
         self.steps = {}
         self.edges = defaultdict(list)
         self.reverse = defaultdict(list)
         self.issues = []
         self.files = {f.path: f for f in (*meta.robot_suites, *meta.resource_files)}
+        # RF activates the declared BDD vocabulary across the run, including
+        # imported resource bodies. Keep the union within this project.
+        languages = tuple(dict.fromkeys(code for f in self.files.values() for code in f.languages))
+        self.languages = {
+            path: tuple(dict.fromkeys((*source.languages, *languages)))
+            for path, source in self.files.items()
+        }
         self.locals = defaultdict(lambda: defaultdict(list))
         self.versions = {k.casefold(): v for k, v in (versions or {}).items()}
         self.libraries = defaultdict(list)
@@ -70,12 +106,7 @@ class Graph:
             self.libraries[lib.name.casefold()].append(lib)
             for kw in lib.keywords:
                 ident = catalog_id(lib, kw.key)
-                self.nodes[ident] = dict(
-                    id=ident, name=kw.name, kind="library", parent=lib.name, source=lib.source,
-                    line=None, version=lib.version, key=kw.key, documentation=kw.doc,
-                    arguments=list(kw.args), translations=[t.model_dump() for t in kw.translations],
-                    deprecated=kw.deprecated,
-                )
+                self.nodes[ident] = library_node(lib, kw, ident)
         for path in self.files:
             self._scope(path)
         for ident, (path, steps) in self.steps.items():
@@ -84,7 +115,9 @@ class Graph:
 
     def _local(self, item, kind, parent):
         source = item.source.relative_to(self.root).as_posix()
-        ident = _id(kind, source, item.lineno, parent, item.name)
+        key = (kind, source, parent, keyword_key(item.name))
+        self._occurrences[key] += 1
+        ident = _id(*key, self._occurrences[key])
         self.nodes[ident] = dict(
             id=ident, name=item.name, kind=kind, parent=parent, source=source,
             line=item.lineno, version=None, key=keyword_key(item.name),
@@ -94,7 +127,12 @@ class Graph:
         self.steps[ident] = (item.source, item.steps or [
             Call(name, item.lineno or 0) for name in getattr(item, "calls", [])
         ])
-        if kind != "testcase":
+        if kind == "testcase":
+            suite = self.suite_ids.get(source)
+            if suite:
+                self.members[suite].append(ident)
+                self.parents[ident] = suite
+        else:
             self.locals[item.source][keyword_key(item.name)].append(ident)
 
     def _scope(self, path):
@@ -123,9 +161,15 @@ class Graph:
         bindings = []
         for owner, imp in imports:
             alias, lang = _library(imp)
-            candidates = self.libraries.get(imp.name.casefold(), [])
+            from .profiles import canonical
+            library = canonical(imp.name)
+            if alias == imp.name:
+                alias = library
+            candidates = self.libraries.get(library.casefold(), [])
             if not candidates:
                 target = _path(owner, imp.name, self.root)
+                if target not in self.locals and "." not in imp.name:
+                    target = _path(owner, imp.name + ".py", self.root)
                 if target not in self.locals:
                     self._issue(owner, imp, "missing_library")
                     continue
@@ -133,7 +177,7 @@ class Graph:
                     alias = target.stem
                 bindings.append((alias, self.locals[target]))
                 continue
-            pin = self.versions.get(imp.name.casefold())
+            pin = self.versions.get(library.casefold())
             active = [lib for lib in candidates if not pin or lib.version == pin]
             if len(active) != 1:
                 self._issue(owner, imp, "version_required" if active else "missing_version")
@@ -159,8 +203,26 @@ class Graph:
             self.issues.append(issue)
 
     def _resolve(self, path, name):
-        if re.search(r"[$@&%]\{", name):
-            return "dynamic", []
+        candidates = bdd_candidates(name, self.languages.get(path, ("en",)))
+        detected = None
+        dynamic = re.search(r"[$@&%]\{", name)
+        for prefix, phase, code, stripped in candidates:
+            info = dict(prefix=prefix, phase=phase, language=code)
+            if dynamic:
+                return "dynamic", [], info
+            if detected is None:
+                detected = info
+            via, matches = self._resolve_exact(path, stripped)
+            if matches:
+                return via, matches, info
+        if dynamic:
+            return "dynamic", [], None
+        via, matches = self._resolve_exact(path, name)
+        # A literal keyword is a valid fallback. Preserve recognizable BDD
+        # syntax even when the target is missing from the catalog.
+        return via, matches, None if matches else detected
+
+    def _resolve_exact(self, path, name):
         resources, bindings = self.scopes.get(path, ([], []))
         key = keyword_key(name)
         local = self.locals[path].get(key, [])
@@ -178,7 +240,7 @@ class Graph:
         return "library", [k for _, index in bindings for k in index.get(key, [])]
 
     def _connect(self, caller, path, step):
-        via, matches = self._resolve(path, step.name)
+        via, matches, prefixed = self._resolve(path, step.name)
         matches = list(dict.fromkeys(matches))
         status = "resolved" if len(matches) == 1 else "ambiguous" if matches else (
             "dynamic" if via == "dynamic" else "unresolved")
@@ -186,17 +248,63 @@ class Graph:
                     target=matches[0] if status == "resolved" else None,
                     status=status, candidates=matches if status == "ambiguous" else [],
                     via=via, arity=len(step.args))
+        if prefixed and step.role == "call":
+            edge.update(bdd=True, **prefixed)
         self.edges[caller].append(edge)
         if edge["target"]:
             self.reverse[edge["target"]].append(edge)
 
+    def include_history(self):
+        """Expose other versions of selected libraries, without changing any call target."""
+        seen = {(c.name.casefold(), c.version) for c in self.catalogs}
+        for lib in self.comparison:
+            name = lib.name.casefold()
+            key = name, lib.version
+            if name not in self.versions or key in seen:
+                continue
+            seen.add(key)
+            self.history.append(lib)
+            for kw in lib.keywords:
+                ident = catalog_id(lib, kw.key)
+                self.archived[ident] = dict(library_node(lib, kw, ident), active=False)
+
+    @property
+    def catalog_versions(self):
+        return [*self.catalogs, *self.history]
+
+    def definition(self, ident):
+        return (self.nodes.get(ident) or self.archived.get(ident)
+                or self.suites.get(ident) or self.guides.get(ident))
+
+    def keyword_id(self, lib, key):
+        return catalog_id(lib, key)
+
+    def entries_for(self, lib):
+        return [self.keyword_id(lib, kw.key) for kw in lib.keywords]
+
+    def catalog_info(self, lib):
+        return dict(lib.summary(), active=lib.version == self.versions.get(lib.name.casefold(), lib.version))
+
+    @cached_property
+    def bdd_tests(self):
+        return bdd_tests(self)
+
     def summary(self):
-        return dict(root=str(self.root), scenarios=self.scenarios, nodes=list(self.nodes.values()),
-                    versions=self.versions,
-                    catalogs=[c.summary() for c in self.catalogs], issues=self.issues,
+        return dict(root=str(self.root), scenarios=self.scenarios, bdd_tests=list(self.bdd_tests.values()),
+                    guides=list(self.guides.values()), nodes=[*self.nodes.values(), *self.archived.values()],
+                    suites=[dict(s, tests=self.members.get(s["id"], [])) for s in self.suites.values()],
+                    versions=self.versions, dependencies=self.dependencies,
+                    catalogs=[self.catalog_info(c) for c in self.catalog_versions], issues=self.issues,
                     edges=[edge for rows in self.edges.values() for edge in rows])
 
     def context(self, ident):
+        if ident in self.archived:
+            return dict(definition=self.archived[ident], calls=[], usages=[], tests=[])
+        if ident in self.guides:
+            return dict(definition=self.guides[ident], calls=[], usages=[], tests=[])
+        if ident in self.suites:
+            return dict(definition=self.suites[ident], calls=[], usages=[], tests=[],
+                        members=[self.nodes[k] for k in self.members.get(ident, ())])
         if ident not in self.nodes:
             raise ValueError("Unknown definition.")
         paths = {ident: None}
@@ -217,21 +325,21 @@ class Graph:
                         node = paths[node]
                     tests.append(dict(test=self.nodes[caller], path=path))
                 todo.append(caller)
-        return dict(definition=self.nodes[ident], calls=[
+        return dict(definition=self.nodes[ident], suite=self.suites.get(self.parents.get(ident)), calls=[
             {**edge, "definition": self.nodes.get(edge["target"])} for edge in self.edges.get(ident, [])
         ], usages=[{**edge, "definition": self.nodes[edge["caller"]]}
                     for edge in self.reverse.get(ident, [])], tests=tests)
 
     def impact(self, name, old, new):
-        left = select(self.catalogs, name, old)
-        right = select(self.catalogs, name, new)
+        left = select(self.comparison, name, old)
+        right = select(self.comparison, name, new)
         if old == new:
             raise ValueError("Choose different versions.")
         items = []
         tests = {}
         for key, before, after, reasons in changes(left, right):
-            ident = catalog_id(left, key)
-            context = self.context(ident) if before else {"usages": [], "tests": []}
+            ident = self.keyword_id(left, key)
+            context = self.context(ident) if before and ident in self.nodes else {"usages": [], "tests": []}
             for test in context["tests"]:
                 tests[test["test"]["id"]] = test["test"]
             items.append(dict(key=key, reasons=reasons, before=before, after=after,

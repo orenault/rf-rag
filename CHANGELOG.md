@@ -6,6 +6,62 @@ and this project adheres to **Semantic Versioning (SemVer)**.
 
 ---
 
+## [0.8.0]
+
+- Added graph layouts by shortest call distance and by four inferred roles,
+  with clickable nodes and call sites, SVG export and the original Mermaid option.
+- Keep library versions visible side by side in the web explorer, statistics
+  and version comparison. Importing another version leaves the project's active
+  version unchanged until the user selects **Use**.
+- Recognize Gherkin steps in RF tests and resolved templates across all 26
+  bundled RF 7.5.1 languages. Support repeated Language declarations, localized
+  headers and settings, and optional [robot] languages. Expose the original
+  prefix, language and canonical phase for each step in test evidence.
+  Show external .feature scenarios separately only when present.
+- Fixed core Libdoc imports on RF versions listing Reserved alongside the standard
+  libraries. Only supported keyword libraries are collected; Remote is not called.
+- Added a shared All projects scope, keyword totals, per-project and per-version
+  audit and an explicit catalog-only state. Added Python open_knowledge and
+  read-only /knowledge endpoints independent of the vector store.
+- Added passive, source-labelled Markdown guides. No skills, hooks or HTML are run.
+- Resolve BDD prefixes before the full name, test templates and test fixtures.
+  Project and suite containment now leads to the test and its calls, with
+  stable border colors and separate call-site details.
+- Navigate from file suites to tests and back. Show containment separately from calls.
+- Browse resolved library and Python keyword usages across loaded projects, including
+  direct callers and affected tests, without changing project bindings.
+- Resolve the default GitHub or GitLab branch for web imports instead of assuming
+  main. Show the resolved reference and distinguish missing references from empty archives.
+
+- Added an editable JSON directory of third-party import names and distributions,
+  filterable by name, package or repository. Added Kafka and SAP groups and removed
+  RPA suggestions without deleting user catalogs.
+- Added a dedicated RF version selector and all/subset imports in the web UI,
+  Python and API. The bundled 7.5.1 set needs no network or installed RF.
+- Added one-click passive imports for mapped MarketSquare libraries with separate
+  repository browsing and an offline directory fallback.
+- Added exact-version acquisition via the web, CLI, Python and POST /catalogs/import.
+  Read published Browser Libdocs, wheel exports, or static Python signatures from
+  an exact target environment, a verified wheel or a source-only release. No empty
+  catalog on failure. Mark estimates in the explorer and LLM search/context.
+- Explicit Libdoc generation is available from the local web UI without a terminal.
+  A configured allowlist still restricts execution. API generation requires separate
+  local authorisation. An exact Libdoc can upgrade a static snapshot.
+- Added explicit trusted Libdoc generation for a reviewed distribution, an RF version
+  or a local Python file. Keep project imports passive and the RF-RAG runtime RF-free.
+- Added separate target-venv evidence for installation, version, project imports and
+  dependency decisions in the explorer, context and text search. Added an installed-only
+  filter for external libraries. No live Xray connector; see the read-only design.
+
+- Added static discovery of required libraries, exact version evidence and a profile selector.
+- Added a bundled RF 7.5.1 reference (11 standard libraries, 329 keywords), JSON, XML,
+  .libspec and portable catalog import, plus an opt-in Libdoc collector for a chosen
+  interpreter or disposable uv environment. No new Robot Framework runtime dependency.
+- Added optional web project snapshots, library controls, project translation overlays
+  and guarded removal of individual catalog versions. No package is uninstalled.
+- Added project-sensitive library text search and dependency reports for local and URL imports.
+- Added local Python module analysis, static signatures and line-independent definition IDs.
+
 ## [0.7.0]
 
 ### Added

@@ -120,3 +120,25 @@ def test_text_mode_does_not_accept_a_semantic_response(connection):
     result = CliRunner().invoke(cli, ["search", "KW2", "--mode", "text"])
     assert result.exit_code == 1
     assert "Invalid search response" in result.stderr
+
+
+def test_installed_dependencies_filter(connection):
+    runner = CliRunner()
+    assert runner.invoke(cli, ["search", "New Page", "--installed-only"]).exit_code == 2
+    connection.assert_not_called()
+    response = connection.return_value.getresponse.return_value
+    response.read.return_value = json.dumps({
+        "status": "ready", "mode": "text", "results": [{
+            "id": "id", "match": "exact_name",
+            "metadata": {"name": "New Page", "type": "keyword", "parent": "Browser",
+                         "version": "21.1.1", "availability": {"installation": "installed",
+                                                                "installed_version": "21.1.1",
+                                                                "dependency_action": "add_import"}},
+        }],
+    }).encode()
+    result = runner.invoke(cli, ["search", "New Page", "--mode", "text", "--catalog", "--installed-only"])
+    assert result.exit_code == 0
+    assert "Installed · 21.1.1 · Add an import if needed" in result.output
+    connection.return_value.request.assert_called_once_with(
+        "GET", "/search?q=New+Page&mode=text&include_catalog=true&installed_only=true"
+    )

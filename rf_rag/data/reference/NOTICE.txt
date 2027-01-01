@@ -1,0 +1,18 @@
+Robot Framework standard library documentation (version 7.5.1).
+Copyright 2008-2015 Nokia Networks
+Copyright 2016- Robot Framework Foundation
+Source: https://github.com/robotframework/robotframework/tree/v7.5.1/src/robot/libraries
+Licensed under Apache License 2.0; see RobotFramework-LICENSE.txt.
+RF-RAG extracted the keyword names, argument representations, deprecation
+flags and documentation using Libdoc RAW, omitted local paths and timestamps,
+and normalized them into a read-only JSON catalog. Telnet used Python 3.12;
+other exports used Python 3.13. Easter has no version in its own Libdoc.
+Remote is not bundled because its keywords depend on a remote service.
+
+languages.json contains data derived from Robot Framework 7.5.1:
+https://github.com/robotframework/robotframework/blob/v7.5.1/src/robot/conf/languages.py
+Copyright 2008-2015 Nokia Networks
+Copyright 2016- Robot Framework Foundation
+Licensed under Apache License 2.0; see RobotFramework-LICENSE.txt.
+RF-RAG exported the built-in headers, settings, header aliases and BDD prefix
+lists as JSON. It does not import custom language modules from projects.

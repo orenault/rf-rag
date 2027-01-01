@@ -76,17 +76,39 @@ def _build_from_python_library(lib: PythonLibrary, meta: WorkspaceMetadata) -> N
                 source=lib.path,
                 lineno=getattr(kw, "lineno", None),
                 documentation=getattr(kw, "documentation", None),
+                arguments=list(kw.arguments),
             )
         )
 
 
-def load_workspace_files(meta: WorkspaceMetadata, *, plugins: bool = True) -> Iterator[tuple[int, int]]:
+def load_workspace_files(meta: WorkspaceMetadata, *, plugins: bool = True,
+                         languages: tuple[str, ...] | None = None) -> Iterator[tuple[int, int]]:
     """Populate metadata one file at a time and report actual file counts."""
     files = scan_workspace(meta.root)
+    if languages is None:
+        languages = Settings().robot_languages
+    imported = set()
+
+    def python_file(path):
+        if not imported:
+            from rf_rag.analysis.graph import _path
+            for owner in (*meta.robot_suites, *meta.resource_files):
+                for imp in owner.imports:
+                    if imp.kind != "library":
+                        continue
+                    if imp.name.lower().endswith(".py"):
+                        imported.add(_path(owner.path, imp.name, meta.root))
+                    elif imp.name.isidentifier():
+                        imported.add(_path(owner.path, imp.name + ".py", meta.root))
+            imported.add(None)
+        return discover_python_libraries([path], imported=path in imported)
+
     groups = (
-        (files.get("robot", []), lambda path: [parse_robot_file(path)], meta.robot_suites, _build_from_robot_suite),
-        (files.get("resource", []), lambda path: [parse_resource_file(path)], meta.resource_files, _build_from_resource_file),
-        (files.get("python", []), lambda path: discover_python_libraries([path]), meta.python_libraries, _build_from_python_library),
+        (files.get("robot", []), lambda path: [parse_robot_file(path, languages=languages)],
+         meta.robot_suites, _build_from_robot_suite),
+        (files.get("resource", []), lambda path: [parse_resource_file(path, languages=languages)],
+         meta.resource_files, _build_from_resource_file),
+        (files.get("python", []), python_file, meta.python_libraries, _build_from_python_library),
     )
     total = sum(len(paths) for paths, *_ in groups)
     processed = 0
@@ -115,9 +137,10 @@ def load_workspace_files(meta: WorkspaceMetadata, *, plugins: bool = True) -> It
             ))
 
 
-def build_workspace_metadata(root: Path | str, *, plugins: bool = True) -> WorkspaceMetadata:
+def build_workspace_metadata(root: Path | str, *, plugins: bool = True,
+                             languages: tuple[str, ...] | None = None) -> WorkspaceMetadata:
     """Collect suites, resources and Python libraries without running their code."""
     meta = WorkspaceMetadata(root=Path(root).resolve())
-    for _ in load_workspace_files(meta, plugins=plugins):
+    for _ in load_workspace_files(meta, plugins=plugins, languages=languages):
         pass
     return meta

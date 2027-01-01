@@ -40,6 +40,17 @@ def index_events(root: Path, *, require_content: bool = False) -> Iterator[dict]
     if require_content and not (keywords or tests):
         raise HTTPException(422, "No keywords or test cases were found.")
     settings = Settings()
+    from rf_rag.analysis.catalog import load
+    from rf_rag.analysis.libraries import read_policy, bind
+    from rf_rag.analysis.environment import inspect_target
+    try:
+        graph = bind(meta, load(settings.catalog_dir), settings.library_versions,
+                     policy=read_policy(settings.catalog_dir, meta.root), managed=True,
+                     target=inspect_target(settings.target_python))
+        catalogs, dependencies = graph.catalogs, graph.dependencies
+    except (OSError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
     if settings.SEARCH_ENABLED:
         from rf_rag.rag.search import index_workspace
 
@@ -58,6 +69,8 @@ def index_events(root: Path, *, require_content: bool = False) -> Iterator[dict]
         ],
         "testcases": [{"name": tc.name, "suite": tc.suite} for tc in meta.tests],
         "keywords_indexed": len(keywords),
+        "dependencies": dependencies,
+        "catalog_keywords": sum(len(lib.keywords) for lib in catalogs),
         "testcases_indexed": len(tests),
         "suites_found": len(meta.robot_suites),
         "resources_found": len(meta.resource_files),

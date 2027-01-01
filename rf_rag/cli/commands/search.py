@@ -16,12 +16,14 @@ def _fetch_results(port: int, params: dict) -> dict:
 
 def search_command(
     query: str, *, port: int | None = None, limit: int | None = None, doc_type: str | None = None,
-    mode: str = "semantic", root: str | None = None, output=None, include_catalog=False,
+    mode: str = "semantic", root: str | None = None, output=None, include_catalog=False, installed_only=False,
 ) -> None:
     query = query.strip()
     if not query:
         raise click.UsageError(tr("empty_query"))
 
+    if installed_only and not include_catalog:
+        raise click.UsageError("--installed-only requires --catalog and --mode text.")
     if include_catalog and mode != "text":
         raise click.UsageError("--catalog requires --mode text.")
     if root is not None and mode != "text":
@@ -36,6 +38,8 @@ def search_command(
         params["mode"] = mode
         if include_catalog:
             params["include_catalog"] = "true"
+            if installed_only:
+                params["installed_only"] = "true"
         if root is not None:
             params["root"] = root
     payload = _fetch_results(settings.api_port if port is None else port, params)

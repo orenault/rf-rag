@@ -69,7 +69,7 @@ class RFRagLibrary:
         return self._request("/context/full", name=name, root=root, source=source, version=version)
 
     def analyze_workspace(self, root: str = ".") -> dict:
-        """Return the static graph and local Gherkin inventory."""
+        """Return the static graph, RF BDD tests and any external .feature scenarios."""
         return self._request("/analysis/graph", root=root)
 
     def compare_library_versions(self, library: str, old: str, new: str, root: str = ".") -> dict:

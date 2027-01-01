@@ -22,6 +22,8 @@ def config_command(*, port=None, output=None):
         tr("cache"): settings.url_cache_dir,
         tr("llm"): settings.llm_provider,
     }
+    if settings.target_python:
+        rows[tr("targetEnv")] = settings.target_python
     if settings.enabled_plugins:
         rows["Plugins"] = ", ".join(settings.enabled_plugins)
     if settings.llm_model:

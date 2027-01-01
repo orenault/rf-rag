@@ -1,8 +1,32 @@
-"""Local Gherkin inventory. Never execute steps or infer a binding from a similar name."""
+"""Separate RF BDD test cases from Gherkin scenarios. Neither requires execution."""
 import re
 from pathlib import Path
 
 from rf_rag.fs.file_walker import scan_workspace
+
+
+def bdd_tests(graph):
+    """Project existing call sites, including a resolved template body once per test."""
+    def steps(caller):
+        return [{key: edge[key] for key in ("name", "line", "status", "target", "caller",
+                                            "prefix", "phase", "language")}
+                for edge in graph.edges.get(caller, ()) if edge.get("bdd")]
+
+    result = {}
+    for ident, suite in graph.parents.items():
+        test = graph.nodes[ident]
+        body = steps(ident)
+        template = None
+        rows = [edge for edge in graph.edges.get(ident, ()) if edge["role"] == "template"]
+        if rows and rows[0]["target"]:
+            target = rows[0]["target"]
+            body = steps(target)
+            template = dict(id=target, name=graph.nodes[target]["name"], lines=[row["line"] for row in rows])
+        if body:
+            result[ident] = dict(id=ident, suite=suite, name=test["name"], source=test["source"],
+                                 line=test["line"], project=test.get("project"),
+                                 project_label=test.get("project_label"), steps=body, template=template)
+    return result
 
 
 def scenarios(root: Path):

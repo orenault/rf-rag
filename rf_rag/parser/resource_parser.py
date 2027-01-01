@@ -7,7 +7,7 @@ import re
 from itertools import takewhile
 
 from .keyword_body import Call, Import, read_keyword_row, record_import
-from .locales import syntax
+from .locales import language_codes, syntax
 
 
 # -----------------------------------------------------------------------------  
@@ -33,6 +33,7 @@ class ResourceFile:
     settings: Dict[str, List[str]] = field(default_factory=dict)
     resources: List[str] = field(default_factory=list)
     imports: list[Import] = field(default_factory=list)
+    languages: tuple[str, ...] = ("en",)
     libraries: List[str] = field(default_factory=list)
 
 
@@ -90,7 +91,7 @@ def _leading_spaces(line: str) -> int:
 # Parser
 # -----------------------------------------------------------------------------  
 
-def parse_resource_file(path: Path) -> ResourceFile:
+def parse_resource_file(path: Path, *, languages=()) -> ResourceFile:
     """Parse a .resource file (limited v0.2 MVP)."""
 
     if not path.exists():
@@ -98,9 +99,10 @@ def parse_resource_file(path: Path) -> ResourceFile:
 
     text = path.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
-    translations = syntax(lines)
+    codes = language_codes(lines, languages)
+    headers, translations = syntax(codes)
 
-    rf = ResourceFile(path=path, name=path.stem)
+    rf = ResourceFile(path=path, name=path.stem, languages=codes)
 
     current_section: Optional[str] = None
     keyword_indent: Optional[int] = None
@@ -113,8 +115,8 @@ def parse_resource_file(path: Path) -> ResourceFile:
         maybe = _detect_section(raw_line)
         if SECTION_RE.match(raw_line.strip()):
             section = SECTION_RE.match(raw_line.strip()).group(1).casefold()
-            if section in translations:
-                maybe = _detect_section("*** " + translations[section] + " ***")
+            if section in headers:
+                maybe = _detect_section("*** " + headers[section] + " ***")
             current_section = maybe
             keyword_indent = None
             current_keyword = None

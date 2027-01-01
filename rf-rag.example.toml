@@ -7,6 +7,10 @@ port = 8000
 [cli]
 language = "en"  # en, fr, de
 
+[robot]
+# Additional RF source languages, equivalent to --language. English is always active.
+# languages = ["fr", "es"]
+
 [chroma]
 # Omit path for an in-memory index. Use a dedicated directory for persistence.
 # path = ".chroma"
@@ -35,4 +39,6 @@ provider = "disabled"  # disabled, local, remote
 
 [catalog]
 # path = "./.rf-rag/catalogs"
+# Test runner venv, not the RF-RAG server. Use the interpreter path, not the venv directory.
+# target_python = "C:/dev/tests/.venv/Scripts/python.exe"
 # versions = { OrderTools = "1.0" }

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
+from typing import Literal
 import tempfile
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -44,7 +45,9 @@ class Catalog(Record):
     version: str = Field(min_length=1)
     keywords: tuple[Entry, ...] = Field(min_length=1)
     source: str = ""
+    package: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
     digest: str = ""
+    origin: Literal["libdoc", "static"] = "libdoc"
 
     @model_validator(mode="after")
     def check_identity(self):
@@ -65,7 +68,7 @@ class Catalog(Record):
 
     def summary(self):
         return {"name": self.name, "version": self.version, "source": self.source,
-                "keywords": len(self.keywords), "languages": sorted({
+                "package": self.package, "origin": self.origin, "keywords": len(self.keywords), "languages": sorted({
                     f"{t.language}@{t.version}" for kw in self.keywords for t in kw.translations
                 })}
 
@@ -105,6 +108,12 @@ def _arg(value):
 
 def from_json(file: Path, version: str | None = None, bundles: tuple[Bundle, ...] = ()):
     data, digest = _read(file)
+    if str(data.get("type", "LIBRARY")).upper() != "LIBRARY":
+        raise ValueError("Expected a Libdoc library, not a resource.")
+    return _convert(data, digest, file.name, version, bundles)
+
+
+def _convert(data, digest, source, version, bundles):
     declared = data.get("version")
     if version and declared and declared != version:
         raise ValueError(f"Version mismatch: input declares {declared}.")
@@ -151,8 +160,45 @@ def from_json(file: Path, version: str | None = None, bundles: tuple[Bundle, ...
             count += 1
         if not count:
             raise ValueError("Empty translation bundle.")
-    return Catalog(name=data.get("name"), version=version or declared, source=file.name,
+    return Catalog(name=data.get("name"), version=version or declared, source=source,
                    digest=digest, keywords=entries)
+
+
+def from_spec(file: Path, version=None, bundles=()):
+    """Read an exported Libdoc; never import a Python module from the document."""
+    if file.suffix.lower() not in {".xml", ".libspec"}:
+        return from_json(file, version, bundles)
+    import re
+    from xml.etree import ElementTree as etree
+
+    if file.stat().st_size > 32 * 1024 * 1024:
+        raise ValueError("File too large.")
+    raw = file.read_bytes()
+    text = raw.decode("utf-8-sig")
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)", text, re.I) or "\x00" in text:
+        raise ValueError("XML declarations of entities are not supported.")
+    try:
+        root = etree.fromstring(text)
+    except etree.ParseError as exc:
+        raise ValueError("Invalid Libdoc XML.") from exc
+    if root.tag != "keywordspec" or root.get("type", "LIBRARY").upper() != "LIBRARY":
+        raise ValueError("Expected a Libdoc library.")
+    rows = []
+    for kw in root.findall("keywords/kw") or root.findall("kw"):
+        args = [a.get("repr") or a.text or a.findtext("name") for a in kw.findall("arguments/arg")]
+        rows.append(dict(name=kw.get("name"), args=args, doc=kw.findtext("doc") or ""))
+    data = dict(name=root.get("name"), version=root.findtext("version"), keywords=rows)
+    return _convert(data, sha256(raw).hexdigest(), file.name, version, bundles)
+
+
+def read_bundle(file: Path):
+    data, _ = _read(file)
+    if data.get("format") != "rf-rag/catalog-v1" or not isinstance(data.get("libraries"), list):
+        raise ValueError("Expected a portable RF-RAG catalog.")
+    items = [Catalog.model_validate(c) for c in data["libraries"]]
+    if not items or len({(c.name.casefold(), c.version) for c in items}) != len(items):
+        raise ValueError("Empty catalog or duplicate library versions.")
+    return items
 
 
 def load(directory: Path) -> list[Catalog]:
@@ -175,12 +221,16 @@ def load(directory: Path) -> list[Catalog]:
     return sorted(result, key=lambda lib: (lib.name.casefold(), lib.version))
 
 
+def snapshot_path(directory, catalog):
+    identity = json.dumps([catalog.name.casefold(), catalog.version]).encode()
+    return directory.expanduser() / (sha256(identity).hexdigest() + ".snapshot.json")
+
+
 def save(directory: Path, catalog: Catalog):
     """Publish a complete file atomically, never overwrite a different snapshot."""
     directory = directory.expanduser()
     directory.mkdir(parents=True, exist_ok=True)
-    identity = json.dumps([catalog.name.casefold(), catalog.version]).encode()
-    target = directory / (sha256(identity).hexdigest() + ".snapshot.json")
+    target = snapshot_path(directory, catalog)
     handle = tempfile.NamedTemporaryFile(dir=directory, delete=False)
     temp = Path(handle.name)
     try:
@@ -189,7 +239,13 @@ def save(directory: Path, catalog: Catalog):
         try:
             target.hardlink_to(temp)
         except FileExistsError:
-            if target.is_symlink() or Catalog.model_validate_json(target.read_bytes()) != catalog:
+            if target.is_symlink():
+                raise ValueError("Symlinks are not supported in the catalog.")
+            prior = Catalog.model_validate_json(target.read_bytes())
+            if prior.origin == "static" and catalog.origin == "libdoc" and prior.package == catalog.package:
+                # A verified Libdoc may replace its own provisional AST snapshot, never the reverse.
+                temp.replace(target)
+            elif prior.keywords != catalog.keywords or prior.origin != catalog.origin or prior.package != catalog.package:
                 raise ValueError("This library version already exists with different content.")
     finally:
         temp.unlink(missing_ok=True)

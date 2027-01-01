@@ -4,9 +4,11 @@ from pathlib import Path
 import tempfile
 
 from robot import run
+from check_languages import check
 
 
 def main() -> int:
+    check()
     suites = Path(__file__).resolve().parent
     output = suites.parents[1] / "build" / "acceptance"
     model = os.environ.get("RF_RAG_TEST_MODEL")

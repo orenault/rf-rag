@@ -30,10 +30,12 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     debug: bool = True
     language: str = "en"
+    robot_languages: tuple[str, ...] = ()
     chroma_api_impl: str = "local"
     chroma_persist_dir: Path | None = None
     url_cache_dir: Path = Path.home() / ".cache" / "rf-rag" / "workspaces"
     catalog_dir: Path = Path.home() / ".cache" / "rf-rag" / "catalogs"
+    target_python: Path | None = None
     library_versions: dict[str, str] = Field(default_factory=dict)
 
     enabled_plugins: tuple[PluginName, ...] = ()
@@ -69,6 +71,12 @@ class Settings(BaseSettings):
             raise ValueError("A plugin can be enabled only once.")
         return names
 
+    @field_validator("robot_languages")
+    @classmethod
+    def validate_robot_languages(cls, names: tuple[str, ...]) -> tuple[str, ...]:
+        from rf_rag.parser.locales import language_codes
+        return language_codes((), names, strict=True)
+
     @field_validator("api_host", "language")
     @classmethod
     def non_blank(cls, value: str) -> str:
@@ -77,7 +85,7 @@ class Settings(BaseSettings):
             raise ValueError("A non-empty value is required.")
         return value
 
-    @field_validator("chroma_persist_dir", "url_cache_dir", "catalog_dir", "embeddings_model", mode="before")
+    @field_validator("chroma_persist_dir", "url_cache_dir", "catalog_dir", "embeddings_model", "target_python", mode="before")
     @classmethod
     def validate_path(cls, value):
         if isinstance(value, str) and not value.strip():
